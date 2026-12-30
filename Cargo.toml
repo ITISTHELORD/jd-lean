@@ -1,0 +1,43 @@
+[package]
+name = "jd-lean"
+version = "0.10.2"
+edition = "2021"
+build = "build.rs"
+
+[dependencies]
+tempfile="=3.27.0"
+mega = {path="vendor/mega",version="=0.8.0"}
+reqwest = {version="0.12",default-features=false}
+tokio = {version="1",features=["rt","time","net","fs","io-util"]}
+futures="0.3"
+zeroize="1.9" 
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+serde_json = "1"
+serde = {version = "1", features = ["derive"]}
+zip = {version = "=2.6.1", default-features = false, features = ["deflate-flate2","flate2","aes-crypto","bzip2"]}
+flate2 = {version = "1", features=["rust_backend"]}
+url="2"
+percent-encoding="2"
+sha2="0.11"
+getrandom="0.4"
+rfd={version="0.15",default-features=false}
+png="0.18"
+chrono={version="0.4",default-features=false,features=["clock"]}
+windows-sys = {version="=0.61.2",features=["Win32_Foundation","Win32_System_DataExchange","Win32_System_Memory","Win32_System_Threading","Win32_UI_WindowsAndMessaging","Win32_NetworkManagement_IpHelper","Win32_Networking_WinSock","Win32_Networking_WinHttp","Win32_Security_Cryptography","Win32_Storage_FileSystem"]}
+sevenz-rust2 = {version = "=0.28.0",default-features=false,features=["aes256","bzip2","ppmd","deflate"]}
+rar-rs = "=0.22.1"
+roxmltree="=0.21.3"
+scraper = {version="0.27",default-features=false}
+[dev-dependencies]
+sevenz-rust2 = {version = "=0.28.0",features=["compress","util"]}
+[build-dependencies]
+slint-build = "=1.19.1"
+embed-resource = "3"
+
+[profile.release]
+opt-level = 2
+strip = "symbols"
+codegen-units = 16
+
+[workspace]
+exclude = ["vendor/mega"]

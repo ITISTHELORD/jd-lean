@@ -1,0 +1,11 @@
+NA
+"Local sample"
+"mp4"
+"https://example.invalid/track"
+"https://example.invalid/m4a"
+1080
+"137+140"
+NA
+4567
+625
+false

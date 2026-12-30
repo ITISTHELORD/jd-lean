@@ -1,0 +1,1064 @@
+import { ListView, TextEdit, ComboBox } from "std-widgets.slint";
+
+export struct SupportRow {query:string,service:string,method:string,code:int,details:string,downloads:string,collected:string}
+export struct ActionItem { id:string,label:string,hint:string,divider:bool }
+export struct ProfileRow {label:string,active:bool}
+export struct TypeChoice {label:string,total:string,checked:bool}
+export struct Row { title:string, group:string, host:string, size:string, state:string, code:int, ext:string, day:string }
+global C {
+    out property<color> base:#0e151e;
+    out property<color> card:#151f2c;
+    out property<color> border:#293645;
+    out property<color> ink:#f0f5ff;
+    out property<color> dim:#9cacc1;
+    out property<color> mint:#66e2c3;
+    out property<color> blue:#9bbfff;
+    out property<color> gold:#f6bf80;
+}
+component T inherits Text {
+    font-size:14px; color:C.ink; vertical-alignment:center; overflow:elide;
+}
+component Note inherits T {font-size:12px;color:C.dim;}
+component Button inherits Rectangle {
+    in property<string> label;
+    in property<bool> primary:false;
+    in property<bool> dropdown:false;
+    if root.dropdown:Path{x:parent.width - 22px;y:18px;width:9px;height:5px;stroke:C.mint;stroke-width:1.75px;commands:"M 0 0 L 4.5 4.5 L 9 0";}
+    in property<bool> usable:true;
+    callback tap();
+    height:36px;border-radius:4px;
+    background:primary?(hit.has-hover ? #8cead5:C.mint):(hit.has-hover ? #2b3c4f:#1c2938);
+    opacity:usable?1:0.44;
+    border-width:1px;border-color:primary?C.mint:#334455;
+    accessible-role:button;accessible-label:label;
+    accessible-action-default=>{if(root.usable){root.tap();}}
+    T{x:0;width:parent.width - (root.dropdown?15px:0px);height:parent.height;text:root.label;font-size:13px;font-weight:600;horizontal-alignment:center;color:root.primary?#082c28:C.ink;}
+    hit:=TouchArea{enabled:root.usable;mouse-cursor:pointer;clicked=>{root.tap();}}
+}
+component Filter inherits Rectangle {
+    in property<string> title;in property<string> total;
+    in property<color> tone:C.mint;
+    in property<bool> selected;
+    callback tap();
+    height:30px;border-radius:4px;background:selected?tone.with-alpha(0.12):a.has-hover?#1e2c3a:transparent;
+    accessible-role:button;accessible-label:title;accessible-action-default=>{root.tap();}
+    Rectangle{x:5px;y:12px;width:7px;height:7px;border-radius:4px;background:root.tone;}
+    T{x:16px;height:parent.height;width:parent.width - 55px;text:root.title;color:root.selected?root.tone:C.ink;font-size:12px;font-weight:root.selected?700:500;}
+    Note{x:parent.width - 41px;width:37px;height:parent.height;horizontal-alignment:right;text:root.total;color:root.selected?root.tone:C.dim;}
+    a:=TouchArea{mouse-cursor:pointer;clicked=>{root.tap();}}
+}
+export struct Pack { title:string,host:string,amount:string,files:string,state:string,code:int,progress:float }
+component Meter inherits Rectangle {
+    in property<float> ratio;
+    in property<int> code;
+    property<float> used:min(1,max(0,ratio));
+    Rectangle{x:2px;y:(parent.height - 5px)/2;width:parent.width - 46px;height:5px;
+        border-radius:3px;background:#304055;clip:true;
+        Rectangle{x:0;width:parent.width*root.used;background:root.code==1?C.mint:root.code==3?C.gold:#62a8f7;border-radius:3px;}
+    }
+    Note{x:parent.width - 42px;width:40px;text:Math.round(100*root.used)+"%";font-size:11px;font-weight:600;horizontal-alignment:right;color:root.code==1?C.mint:root.ratio>0?C.ink:C.dim;}
+}
+component Tool inherits Rectangle {
+    in property<string> label;
+    in property<bool> usable:true;
+    in property<bool> primary:false;
+    in property<bool> danger:false;
+    in property<string> shape;
+    in property<bool> filled:false;
+    callback tap();
+    min-width:66px;
+    background:primary?(hit.has-hover?#80eed6:C.mint):hit.has-hover&&usable?(danger?#402835:#23344a):transparent;
+    border-radius:5px;opacity:usable?1:0.47;
+    in property<color> tint:primary?#0c2d29:danger?#ffaaaa:C.ink;
+    accessible-role:button;accessible-label:label;accessible-action-default=>{if(root.usable){root.tap();}}
+    HorizontalLayout{x:0;y:0;width:parent.width;height:parent.height;alignment:center;spacing:root.width<84px?4px:7px;
+        Rectangle{width:15px;
+            Path{x:1px;y:(parent.height - 13px)/2;width:13px;height:13px;
+                stroke-width:root.filled?0px:1.4px;
+                fill:root.filled?root.tint:transparent;stroke:root.tint;commands:root.shape;}
+        }
+        Text{text:root.label;vertical-alignment:center;horizontal-alignment:center;
+            font-size:root.width<84px?11px:12px;font-weight:600;color:root.tint;}
+    }
+    hit:=TouchArea{enabled:root.usable;mouse-cursor:pointer;clicked=>{root.tap();}}
+}
+component Tab inherits Rectangle {
+    in property<bool> selected;
+    in property<string> label;
+    callback tap();
+    background:selected?#253544:t.has-hover?#213041:transparent;
+    accessible-role:button;accessible-label:label;accessible-action-default=>{root.tap();}
+    T{horizontal-alignment:center;font-weight:600;font-size:13px;color:root.selected?C.mint:C.dim;text:root.label;}
+    if root.selected:Rectangle{height:3px;y:parent.height - 3px;background:C.mint;}
+    t:=TouchArea{mouse-cursor:pointer;clicked=>{root.tap();}}
+}
+component Band inherits TouchArea {
+ in property<int> idx;
+ callback gesture(int,int,int);
+ callback context-at(length,length);
+ property<bool> activate:false;
+ double-clicked=>{if(self.activate && self.selecting){self.gesture(self.idx,self.idx,7);}}
+ property<int> target:-1;
+ property<bool> selecting:false;
+ mouse-cursor:pointer;
+ pointer-event(e)=>{
+  if(e.kind==PointerEventKind.down && e.button==PointerEventButton.left){
+    self.activate=self.mouse-x>=31px && !e.modifiers.control && !e.modifiers.shift;
+    self.target=self.idx;self.selecting=true;self.gesture(self.idx,self.idx,(self.mouse-x<31px || e.modifiers.control)?1:0);
+  }
+  if(e.kind==PointerEventKind.up && e.button==PointerEventButton.right){
+    self.context-at(self.absolute-position.x+self.mouse-x,self.absolute-position.y+self.mouse-y);
+  }
+  if(e.kind==PointerEventKind.up || e.kind==PointerEventKind.cancel){self.selecting=false;self.activate=false;}
+ }
+ moved=>{
+  if(self.pressed && self.selecting && self.target!=self.idx+Math.floor(self.mouse-y/32px)){
+   self.activate=false;
+   self.target=self.idx+Math.floor(self.mouse-y/32px); self.gesture(self.idx,self.target,0);
+  }
+ }
+}
+component Tick inherits Rectangle{
+ in property<int> state;
+ width:14px;height:14px;border-radius:4px;
+ background:state==2?C.mint:state==1?#2f6d69:transparent;border-color:state!=0?C.mint:#516579;border-width:1px;
+ T{width:parent.width;height:parent.height;text:root.state==2?"✓":root.state==1?"−":"";font-size:11px;horizontal-alignment:center;color:root.state==1?C.ink:#10212c;font-weight:700;}
+}
+component Badge inherits Rectangle{
+ in property<string> label;
+ in property<int> code;
+ property<color> tone:code==3?C.gold:code==2?C.blue:code==1?C.mint:C.dim;
+ background:tone.with-alpha(0.10);border-radius:5px;height:20px;
+ Note{text:root.label;color:root.tone;horizontal-alignment:center;font-weight:600;font-size:11px;}
+}
+component GroupRow inherits Rectangle{
+    in property<bool> collected:false;
+    in property<int> idx;in property<int> mark;in property<Pack> item;in property<bool> opened;in property<bool> narrow;
+    in property<bool> split-mode;in property<bool> grab;
+    callback act(int,int,int);
+ callback context-at(length,length);
+    height:32px;
+    background:opened?#1c3641:mark!=0?#213749:area.has-hover?#1c2e42:#141f2c;
+    Rectangle{y:31px;height:1px;background:#263444;}
+    if root.opened:Rectangle{x:0;width:3px;background:C.mint;}
+    Tick{x:36px;state:root.mark;}
+    Rectangle{x:62px;y:11px;width:17px;height:12px;border-radius:2px;background:root.opened?#ffe29e:#e7b86d;
+        Rectangle{x:0;y:-2px;width:8px;height:4px;border-radius:1px;background:parent.background;}}
+    T{x:88px;width:root.narrow?parent.width - 204px:parent.width * 0.365 - 96px;height:32px;text:root.item.title;font-size:13px;font-weight:600;color:root.opened?C.mint:C.ink;}
+    if !root.narrow:Note{x:parent.width * 0.365;width:parent.width*0.145 - 8px;text:root.item.host;}
+    Note{x:root.narrow?parent.width - 106px:parent.width*0.51;width:root.narrow?74px:parent.width*0.085;text:root.item.files;}
+    if !root.narrow:Note{x:parent.width*0.60;width:parent.width*0.135;text:root.item.amount;}
+    if !root.narrow:Badge{x:parent.width*0.745;width:parent.width*0.085;code:root.item.code;label:root.item.state;}
+    if !root.narrow&&!root.grab:Meter{x:parent.width*0.84;width:parent.width*0.16 - 38px;height:18px;ratio:root.item.progress;code:root.item.code;}
+    if !root.narrow&&root.grab:Note{x:parent.width*0.84;width:parent.width*0.16 - 36px;text:root.collected?"Waiting":root.item.code==3?"Check links":"Saved list";horizontal-alignment:center;}
+    area:=Band{x:30px;width:parent.width - 63px;height:parent.height;idx:root.idx;gesture(a,b,c)=>{root.act(a,b,c);}context-at(px,py)=>{root.context-at(px,py);}}
+    Rectangle{x:2px;y:2px;height:28px;width:28px;background:left.has-hover?#32465c:transparent;
+        T{text:root.opened?"−":"+";horizontal-alignment:center;font-weight:700;font-size:17px;color:root.opened?C.mint:C.ink;}
+        left:=TouchArea{mouse-cursor:pointer;clicked=>{root.act(root.idx,root.idx,2);}
+          pointer-event(e)=>{if(e.kind==PointerEventKind.up && e.button==PointerEventButton.right){root.context-at(self.absolute-position.x+self.mouse-x,self.absolute-position.y+self.mouse-y);}}}
+    }
+    Rectangle{x:parent.width - 32px;y:2px;height:28px;width:30px;border-radius:4px;background:chev.has-hover?#30485c:transparent;
+        T{text:root.opened?(root.split-mode?"‹":"⌄"):"›";horizontal-alignment:center;color:root.opened?C.mint:C.ink;font-size:18px;font-weight:600;}
+        chev:=TouchArea{mouse-cursor:pointer;clicked=>{root.act(root.idx,root.idx,2);}
+          pointer-event(e)=>{if(e.kind==PointerEventKind.up && e.button==PointerEventButton.right){root.context-at(self.absolute-position.x+self.mouse-x,self.absolute-position.y+self.mouse-y);}}}
+    }
+}
+component FileLine inherits Rectangle {
+    in property<bool> collected:false;
+    in property<int> idx;in property<bool> mark;in property<string> priority;in property<string> name;
+    in property<string> state;in property<string> size;in property<string> host;in property<string> rate;in property<int> code;in property<float> progress;in property<bool> grab;
+    callback act(int,int,int);
+ callback context-at(length,length);
+    height:32px;
+    background:mark?#173140:area.has-hover?#1b2a3a:#0f1925;
+    Rectangle{y:31px;height:1px;background:#1b2937;}
+    Rectangle{x:15px;width:1px;background:#3a4a5d;}
+    Rectangle{x:15px;y:16px;width:14px;height:1px;background:#3a4a5d;}
+    Tick{x:36px;state:root.mark?2:0;}
+    T{x:63px;width:parent.width*0.365 - 72px;text:(root.priority=="High priority"?"↑  ":root.priority=="Low priority"?"↓  ":"")+root.name;font-size:13px;}
+    Note{x:parent.width*0.365;width:parent.width*0.145 - 8px;text:root.host;}
+    Note{x:parent.width*0.51;width:parent.width*0.085;text:root.size;}
+    Note{x:parent.width*0.60;width:parent.width*0.14;text:root.collected?root.priority:root.rate;}
+    Badge{x:parent.width*0.745;width:parent.width*0.085;label:root.state;code:root.code;}
+    if !root.grab:Meter{x:parent.width*0.84;width:parent.width*0.16 - 38px;height:18px;ratio:root.progress;code:root.code;}
+    if root.grab:Note{x:parent.width*0.84;width:parent.width*0.16 - 36px;text:root.collected?"Waiting":"Saved link";horizontal-alignment:center;}
+    // The tree connector also belongs to the file row.
+    TouchArea{x:0;y:0;width:30px;height:32px;
+        pointer-event(ev)=>{if(ev.kind==PointerEventKind.up && ev.button==PointerEventButton.right){root.context-at(self.absolute-position.x+self.mouse-x,self.absolute-position.y+self.mouse-y);}}
+    }
+    area:=Band{x:30px;width:parent.width - 30px;idx:root.idx;gesture(a,b,c)=>{root.act(a,b,c);}context-at(px,py)=>{root.context-at(px,py);}}
+}
+component MemberRow inherits Rectangle{
+ in property<int> idx;in property<bool> mark;in property<string> priority;in property<string> name;in property<string> state;in property<string> amount;in property<int> code;in property<float> progress;
+ callback act(int,int,int);
+ callback context-at(length,length);
+ height:32px;
+ background:mark?#203c4a:area.has-hover?#1c2938:transparent;
+ Rectangle{x:0;y:31px;width:parent.width;height:1px;background:#243343;}
+ Tick{x:10px;state:root.mark?2:0;}
+ T{x:34px;width:parent.width - 267px;text:(root.priority=="High priority"?"↑  ":root.priority=="Low priority"?"↓  ":"")+root.name;font-size:13px;font-weight:root.mark?600:400;}
+ Note{x:parent.width - 226px;width:122px;text:root.amount;}
+ Badge{x:parent.width - 100px;width:91px;label:root.state;code:root.code;}
+ if root.progress>0 && root.progress<1:Rectangle{x:34px;y:29px;height:2px;width:(parent.width - 222px)*root.progress;background:C.mint;}
+ area:=Band{idx:root.idx;gesture(a,b,c)=>{root.act(a,b,c);}context-at(px,py)=>{root.context-at(px,py);}}
+}
+export struct TransferRow { title:string, host:string, bytes:string, second:string, amount:string, speed:string, state:string, priority:string, progress:float, mark:bool, code:int }
+component Field inherits Rectangle {
+    in-out property<string> value;in property<bool> secret;in property<bool> locked;
+    in property<string> hint;
+    height:38px;border-radius:7px;background:#0f1926;border-color:edit.has-focus?C.mint:C.border;border-width:1px;
+    if root.value=="":Note{x:11px;width:parent.width - 22px;text:root.hint;}
+    edit:=TextInput{read-only:root.locked;x:11px;width:parent.width - 22px;height:parent.height;font-size:14px;color:C.ink;input-type:root.secret?InputType.password:InputType.text;single-line:true;text<=>root.value;}
+}
+export component Desk inherits Window {
+    title:"JD Lean 0.10   ·   Download manager";icon:@image-url("mark.png");
+    in-out property<bool> support-open;
+    in-out property<int> support-tab;
+    in-out property<string> support-search;
+    in property<bool> support-busy;
+    in property<bool> support-ready;
+    in property<bool> can-expand;
+    in property<bool> can-return;
+    in property<bool> needs-expand;
+    in property<bool> can-torbox;
+    in property<bool> expanding;
+    in property<bool> support-error;
+    in property<string> support-stats;
+    in property<[SupportRow]> support-rows;
+    callback plugin-action(string);
+    callback open-matches(string,bool);
+    changed support-search=>{if(root.support-open){root.plugin-action("filter");}}
+    public function show-support(){
+        root.main-menu=0;root.support-search="";root.support-open=true;menu-keys.focus();root.plugin-action("all");
+    }
+    public function hide-support(){
+        root.support-open=false;root.support-search="";queue-keys.focus();
+    }
+    min-width:1100px;min-height:691px;preferred-width:1280px;preferred-height:839px;
+    background:C.base;default-font-family:"Segoe UI";
+    in property<[Row]> rows;
+    in property<bool> grab;
+    in property<int> current;
+    in property<int> selected:-1;
+    in property<bool> grouped;
+    in property<string> caption;in property<string> result;
+    in property<string> everything;in property<string> success;in property<string> pending;in property<string> issues;in property<string> disabled-count;
+    in property<string> type-label;
+    in property<[TypeChoice]> choices;
+    in-out property<int> menu;
+    in-out property<int> section;
+    in-out property<string> ext-filter;
+    in-out property<string> host-filter;
+    in-out property<int> sort-by;
+    callback tick-type(int);
+    property<[string]> sorts:[root.transfers?"Queue order":"Newest first","Name A–Z","Largest first","Most files",root.transfers?"Newest first":"List order","Name Z–A","Smallest first","Oldest first","Host A–Z","Status","File type", "Fewest files","Priority"];
+    in property<string> snapshot;
+    in property<string> banner;
+    in property<string> picked;
+    in property<string> subtitle;
+    in property<bool> loading;
+    in property<bool> sending;
+    in property<bool> running;
+    in property<bool> original-available;
+    in property<bool> readable-jd;
+    in property<bool> can-open;
+    in-out property<string> query;
+    in-out property<bool> adding;
+    in-out property<string> links;
+    in property<string> add-info;
+    in property<[TransferRow]> jobs;
+    in property<bool> transfers;
+    in property<bool> has-mark;
+    in property<bool> can-zip;
+    in property<bool> all-marked;
+    in property<string> mark-label;
+    in property<string> job-info;
+    in property<bool> can-name;
+    in property<bool> selected-video;
+    in property<bool> can-firefox;
+    in property<bool> can-quality;
+    in property<int> quality-choice:-1;
+    in-out property<int> quality-default;
+    in-out property<int> quality-menu;
+    property<[string]> quality-list:["Auto","Best","2160p","1440p","1080p","720p","480p","360p","Audio"];
+    property<[string]> quality-desc:["Prefer one stream","Best available","Up to 4K","Up to QHD","Up to Full HD","Up to HD","Up to SD","Save data","M4A only"];
+    callback pick-quality(int);
+    pick-quality(i)=>{
+       if(root.quality-menu==2){root.quality-default=i;root.quality-menu=0;}
+       else{root.quality-menu=0;root.command("quality",i);}
+    }
+    in-out property<bool> auto-names;
+    in property<string> job-note;
+    in property<string> job-total;
+    in property<string> job-pkg;
+    in property<bool> closing;
+    in-out property<int> type-filter;
+    in-out property<string> target;
+    in-out property<string> secret;
+    in-out property<string> token;in property<bool> stored;
+    in-out property<string> hours;in-out property<bool> auto-group;
+    in-out property<string> pkg;
+    in-out property<string> fname;
+    in-out property<string> hash;
+    in-out property<string> replacement-link;
+    in-out property<string> slots;
+    in-out property<string> per-host;
+    in-out property<string> chunks;
+    in-out property<string> speed;
+    in-out property<string> retries;
+    in-out property<bool> plugins;
+    in-out property<bool> options;
+    in-out property<bool> keep-dialog;
+    in-out property<string> keep-result;
+    in property<bool> local-lists;
+    in property<bool> accounts;
+    callback collected(string);
+    callback pasted(string);
+    in property<bool> collecting;
+    in property<int> inbox-count;
+    in property<int> download-count;
+    in property<[float]> rate-graph;
+    in property<string> rate-text;
+    in property<string> overview;
+    in property<bool> copy-enabled;
+    in property<bool> copy-available;
+    in property<string> copy-notice;
+    in property<bool> account-busy;
+    in property<int> provider;
+    in property<int> profile-index:-1;
+    in property<bool> profile-active;
+    in property<string> setup-count;
+    in property<[ProfileRow]> profiles;
+    in property<[bool]> active-services;
+    in-out property<string> profile-name;
+    in-out property<string> account-user;
+    in-out property<string> account-code;
+    in-out property<string> tor-link;
+    in-out property<string> account-secret;
+    in-out property<string> pending-account;
+    in property<string> account-info;
+    callback account(string,int);
+    in-out property<bool> automation;
+    in-out property<bool> editing;
+    in-out property<bool> auto-extract;
+    in-out property<string> rules;
+    in-out property<string> pattern;
+    in-out property<string> rule-pkg;
+    in property<bool> hold;
+    in property<bool> single-edit;
+    in property<bool> editable;
+    in-out property<string> confirm;
+    callback command(string,int);
+    public function job-top(){packs-list.content-y=0px;}
+    callback event(string);
+    callback select(int);
+    callback choose(int);
+    callback search(string);
+    public function top(){packs-list.content-y=0px;}
+    public function file-top(){members-list.content-y=0px;}
+    callback release-snapshot();callback gesture(int,int,int,int);callback native-pick(int,int,int,int);
+    in property<[Pack]> packs;in property<[int]> members;in property<[int]> pack-marks;in property<[bool]> file-marks;
+    in property<int> panel:-1;in property<int> select-count;in property<string> child-label;
+    in-out property<bool> revealing;
+    in-out property<string> reveal-note;
+    in property<bool> can-pause;
+    in property<bool> can-resume;
+    in-out property<bool> actions-open:false;
+    private property<length> action-x;
+    private property<length> action-y;
+    private property<int> action-index:-1;
+    private property<int> action-group:-1;
+    private property<[ActionItem]> row-actions;
+    callback action-items(int) -> [ActionItem];
+    public function dismiss-actions(){
+        root.actions-open=false;
+        root.action-index=-1;
+    }
+    function open-folder(){
+        if(root.transfers){root.command("folder",0);}else{root.event("folder");}
+    }
+    function show-actions(side:int,index:int,px:length,py:length){
+        if(!root.loading && !root.closing && root.confirm=="" && root.menu==0 && root.quality-menu==0 && !root.keep-dialog){
+            if(index>=0){root.gesture(side,index,index,6);}
+            root.action-group=side==0?index:-1;
+            root.action-x=px;
+            root.action-y=py;
+            root.row-actions=root.action-items(root.action-group);
+            if(root.row-actions.length>0){
+                root.action-index=index<0?0:-1;
+                root.actions-open=true;
+                popup-keys.focus();
+            }
+        }
+    }
+    function run-action(i:int){
+        if(i>=0 && i<root.row-actions.length && root.actions-open){
+            root.apply-action(root.row-actions[i].id);
+        }
+    }
+    function apply-action(command-id:string){
+        root.dismiss-actions();
+        queue-keys.focus();
+        if(command-id=="folder"){root.open-folder();}
+        else if(command-id=="toggle"){root.gesture(0,root.action-group,root.action-group,2);}
+        else if(command-id=="priority" || command-id=="copy" || command-id=="remove"){root.confirm=command-id;}
+        else if(command-id=="package"){root.pkg="";root.confirm="package";}
+        else if(command-id=="extract"){root.secret="";root.confirm="extract";}
+        else if(command-id=="quality"){root.quality-menu=1;}
+        else if(command-id=="group" || command-id=="reload" || command-id=="fresh"){root.event(command-id);}
+        else {root.command(command-id,0);}
+    }
+    changed closing => {if(root.closing){root.dismiss-actions();}}
+    public function focus-search(){search-field.focus();}
+    public function focus-queue(){queue-keys.focus();}
+    queue-keys:=FocusScope{
+        x:0px;y:0px;width:1px;height:1px;
+        key-pressed(ev)=>{
+            if(!root.loading && !root.closing && !root.accounts && !root.support-open && !root.adding && !root.options && !root.editing && !root.automation && !root.keep-dialog && root.menu==0 && root.quality-menu==0 && root.confirm=="" && !root.actions-open){
+                if(ev.modifiers.control && !ev.modifiers.alt && !ev.modifiers.meta && !ev.modifiers.shift){
+                    if(ev.text=="a" || ev.text=="A"){root.gesture(0,0,0,8);return accept;}
+                    if(ev.text=="f" || ev.text=="F"){search-field.focus();return accept;}
+                    if(ev.text=="v" || ev.text=="V"){root.command("paste",0);return accept;}
+                    if(ev.text=="1"){root.command("view",0);return accept;}
+                    if(ev.text=="2"){root.command("grabber",0);return accept;}
+                }
+                if(root.select-count==0){return reject;}
+                if(ev.text==Key.Escape){root.gesture(0,0,0,9);return accept;}
+                if(ev.text==Key.F10 && ev.modifiers.shift){root.show-actions(-1,-1,root.width/2 - 133px,root.height/3);return accept;}
+                if(ev.text==Key.Return && !ev.modifiers.control && !ev.modifiers.alt && !ev.modifiers.shift){root.open-folder();return accept;}
+            }
+            if(root.transfers && !root.loading && !root.closing && !root.accounts && !root.support-open && !root.adding && !root.options && !root.editing && !root.automation && root.menu==0 && root.quality-menu==0 && !ev.modifiers.control && !ev.modifiers.alt && !ev.modifiers.shift && !ev.modifiers.meta){
+                if(ev.text==Key.Delete && root.confirm=="" && root.has-mark){root.confirm="remove";return accept;}
+                if(root.confirm=="remove" && ev.text==Key.Escape){root.confirm="";return accept;}
+                if(root.confirm=="remove" && ev.text==Key.Return && root.has-mark){root.confirm="";root.command("remove",0);return accept;}
+            }
+            return reject;
+        }
+    }
+    in-out property<bool> split-mode:false;
+    property<int> main-menu:0;
+    property<bool> tips:false;
+    property<bool> sidebar:true;
+    property<bool> filters-open:root.collecting && root.sidebar;
+    property<bool> can-act:root.transfers && !root.loading && !root.closing && root.jobs.length>0;
+    function start-now(){
+        queue-keys.focus();
+        if(root.can-act){
+            if(root.collecting){root.command(root.has-mark?"start-links":"start-visible",0);}
+            else{root.command(root.has-mark?"resume":"resume-visible",0);}
+        }
+    }
+    function menu-command(action:string){
+        root.main-menu=0;
+        queue-keys.focus();
+        if(action=="Add new links…"){root.event("add");}
+        else if(action=="Paste links"){root.command("paste",0);}
+        else if(action=="Import link list…"){root.command("list-file",0);}
+        else if(action=="Saved downloads"){root.event("downloads");}
+        else if(action=="Saved links"){root.event("grab");}
+        else if(action=="Open JDownloader"){root.event("open");}
+        else if(action=="Send to JDownloader…" && root.transfers && !root.collecting && root.has-mark){root.confirm="handoff";}
+        else if(action=="Search"){search-field.focus();}
+        else if(action=="Extract archive…" && root.can-zip && root.transfers){root.secret="";root.confirm="extract";}
+        else if(action=="Select all / none"){root.gesture(0,0,0,8);}
+        else if(action=="Clear filters"){root.event("reset");}
+        else if(action=="Remove selected…" && root.transfers && root.has-mark){root.confirm="remove";}
+        else if(action=="Transfer settings…"){root.command("settings",0);}
+        else if(action=="Account manager…"){root.account("show",0);}
+        else if(action=="Link rules…"){root.command("rules",0);}
+        else if(action=="Clipboard monitoring"){root.command("clipboard",0);}
+        else if(action=="Table view"){root.split-mode=false;root.job-top();}
+        else if(action=="Split view"){root.split-mode=true;root.job-top();}
+        else if(action=="LinkGrabber sidebar"){root.sidebar=!root.sidebar;}
+        else if(action=="Downloads"){root.command("view",0);}
+        else if(action=="LinkGrabber"){root.command("grabber",0);}
+        else if(action=="Plugin support…"){root.show-support();}
+        else if(action=="Using JD Lean"){root.tips=true;}
+    }
+    Rectangle{x:0;y:0;height:24px;width:root.width;background:#121c27;
+        for title[i] in ["File","Edit","Settings","View","Help"]:Rectangle{
+            x:6px+i*64px;width:64px;height:24px;background:label-hit.has-hover||root.main-menu==i+1?#2a4059:transparent;
+            accessible-role:button;accessible-label:title;accessible-action-default=>{if(!root.loading){root.main-menu=i+1;menu-keys.focus();}}
+            T{text:title;font-size:12px;horizontal-alignment:center;}
+            label-hit:=TouchArea{enabled:!root.loading;clicked=>{root.main-menu=i+1;menu-keys.focus();}}
+        }
+        Note{x:336px;width:parent.width - 351px;horizontal-alignment:right;text:root.closing?"Saving…":root.hold?"New starts on hold":root.transfers?root.caption:root.snapshot;color:root.hold?C.gold:C.dim;}
+    }
+    Rectangle{x:0;y:24px;width:parent.width;height:43px;background:#1a2939;
+        if root.transfers:HorizontalLayout{x:9px;y:5px;width:min(760px,parent.width - 370px);height:33px;spacing:3px;
+            Tool{label:"Start";primary:root.can-act && !root.needs-expand && !root.expanding && (root.collecting||!root.has-mark||root.can-resume);usable:root.can-act && !root.needs-expand && !root.expanding && (root.collecting||!root.has-mark||root.can-resume);filled:true;shape:"M3 1 L15 8 L3 15 Z";tap=>{root.start-now();}}
+            Tool{label:"Pause";tint:C.gold;usable:root.can-act&&!root.collecting&&(root.has-mark?root.can-pause:root.pending!="0");filled:true;shape:"M2 1 H6 V15 H2 Z M10 1 H14 V15 H10 Z";tap=>{root.command(root.has-mark?"pause":"pause-visible",0);}}
+            Tool{label:root.hold?"Release":"Hold";primary:root.hold;filled:true;shape:"M2 2 H14 V14 H2 Z";tap=>{root.command("hold",0);}}
+            Rectangle{width:1px;background:#3c4d5e;}
+            Tool{label:"Add";tint:C.mint;shape:"M1 8 H15 M8 1 V15";tap=>{root.event("add");}}
+            Tool{label:"Paste";tint:C.blue;shape:"M4 3 H1 V15 H13 V3 H10 M4 1 H10 V5 H4 Z M4 8 H10 M4 11 H9";tap=>{root.command("paste",0);}}
+            Rectangle{width:1px;background:#3c4d5e;}
+            for shape[i] in ["M1 1 H15 M2 10 L8 4 L14 10 M8 4 V15","M2 8 L8 2 L14 8 M8 2 V15","M2 8 L8 14 L14 8 M8 14 V1","M1 15 H15 M2 6 L8 12 L14 6 M8 12 V1"]:Rectangle{
+                width:30px;border-radius:4px;background:move-hit.has-hover&&root.has-mark?#2e465d:transparent;
+                accessible-role:button;accessible-label:["Move to top","Move up","Move down","Move to bottom"][i];
+                accessible-action-default=>{if(root.has-mark){root.command(["first","up","down","last"][i],0);}}
+                Path{x:8px;y:9px;width:14px;height:15px;stroke:root.has-mark?C.blue:#60798e;stroke-width:1.55px;commands:shape;}
+                move-hit:=TouchArea{enabled:root.has-mark;mouse-cursor:pointer;clicked=>{root.command(["first","up","down","last"][i],0);}}
+            }
+            Rectangle{width:1px;background:#3c4d5e;}
+            Tool{label:"Priority";usable:root.has-mark;shape:"M1 8 L8 1 L15 8 M1 15 L8 8 L15 15";tap=>{root.confirm="priority";}}
+            Tool{label:"Edit";usable:root.editable;shape:"M1 15 L2 10 L11 1 L15 5 L6 14 Z M9 3 L13 7";tap=>{root.command("edit",0);}}
+            Tool{label:"Package";usable:root.has-mark||root.job-pkg!="";shape:"M1 4 L8 1 L15 4 V12 L8 15 L1 12 Z M1 4 L8 7 L15 4 M8 7 V15";tap=>{root.pkg="";root.confirm="package";}}
+            Tool{label:"Remove";danger:true;usable:root.has-mark;min-width:76px;shape:"M2 2 L14 14 M14 2 L2 14";tap=>{queue-keys.focus();root.confirm="remove";}}
+        }
+        if !root.transfers:HorizontalLayout{x:10px;y:5px;width:parent.width - 380px;height:32px;spacing:5px;
+            Button{label:root.select-count==root.rows.length&&root.rows.length>0?"Clear ticks":"Select all";tap=>{root.gesture(0,0,0,5);}}
+            Button{label:root.grouped?"All packages":"This package";usable:root.selected>=0||root.grouped;tap=>{root.event("group");}}
+            if root.readable-jd: Button{label:root.local-lists?"Use JD lists":"Use local copies";usable:!root.loading;tap=>{root.event(root.local-lists?"stock":"local");}}
+            if root.readable-jd: Button{label:"Keep lists";usable:!root.loading;tap=>{root.keep-result="";root.keep-dialog=true;}}
+            Button{label:root.loading?"Reading…":"Refresh";usable:!root.loading;tap=>{root.event("reload");}}
+            Button{label:"Copy paused";primary:true;usable:root.select-count>0 && !root.loading;tap=>{root.confirm="copy";}}
+        }
+        Rectangle{x:parent.width - 351px;y:3px;width:181px;height:36px;border-radius:4px;background:copy-hit.has-hover?#293c51:#1c2938;
+            T{x:10px;y:0;height:20px;width:114px;text:"Clipboard";font-size:13px;font-weight:600;}
+            Note{x:10px;y:18px;height:16px;width:165px;font-size:11px;text:!root.copy-available?"Queue unavailable":!root.copy-enabled?"Off":root.copy-notice!=""?root.copy-notice:"To LinkGrabber";}
+            Rectangle{x:137px;y:6px;width:34px;height:16px;border-radius:9px;background:root.copy-enabled?C.mint:#516375;
+                Rectangle{x:root.copy-enabled?20px:2px;width:12px;height:12px;border-radius:7px;background:root.copy-enabled?#12232b:#dce7f0;}}
+            accessible-role:button;accessible-label:root.copy-enabled?"Turn off clipboard monitoring":"Turn on clipboard monitoring";accessible-action-default=>{root.command("clipboard",0);}
+            copy-hit:=TouchArea{enabled:root.copy-available;mouse-cursor:pointer;clicked=>{root.command("clipboard",0);}}
+        }
+        Rectangle{x:parent.width - 160px;y:5px;width:150px;height:33px;background:#0e1a25;border-radius:3px;
+            for v[i] in root.rate-graph:Rectangle{x:6px+2px*i;y:29px - self.height;width:1.75px;height:max(1px,v*24px);background:#47b49d;}
+            T{x:72px;width:parent.width - 76px;text:root.rate-text;font-size:12px;font-weight:600;horizontal-alignment:center;color:#ddfff5;}
+        }
+    }
+    Rectangle{x:0;y:67px;height:33px;width:parent.width;background:#101a25;
+        Tab{x:10px;width:144px;label:"Downloads  "+root.download-count;selected:root.transfers&&!root.collecting;tap=>{queue-keys.focus();root.command("view",0);}}
+        Tab{x:154px;width:145px;label:"LinkGrabber  "+root.inbox-count;selected:root.collecting;tap=>{queue-keys.focus();root.command("grabber",0);}}
+        Tab{x:299px;width:84px;label:"Settings";tap=>{root.command("settings",0);}}
+        Tab{x:383px;width:87px;label:"Accounts";tap=>{root.account("show",0);}}
+        Tab{x:470px;width:59px;label:"Rules";tap=>{root.command("rules",0);}}
+        Tab{x:529px;width:76px;label:"Plugins";selected:root.support-open;tap=>{root.show-support();}}
+        Rectangle{x:607px;y:7px;width:1px;height:19px;background:C.border;}
+        Tab{x:610px;width:130px;label:"Saved downloads";selected:!root.transfers&&!root.grab;tap=>{root.event("downloads");}}
+        Tab{x:740px;width:94px;label:"Saved links";selected:!root.transfers&&root.grab;tap=>{root.event("grab");}}
+        if root.collecting:Tab{x:parent.width - 263px;width:78px;label:"Filters";selected:root.sidebar;tap=>{root.sidebar=!root.sidebar;}}
+        Tab{x:parent.width - 185px;width:89px;label:"Table";selected:!root.split-mode;tap=>{root.split-mode=false;root.job-top();}}
+        Tab{x:parent.width - 96px;width:86px;label:"Split";selected:root.split-mode;tap=>{root.split-mode=true;root.job-top();}}
+    }
+    Rectangle{x:10px;width:parent.width - 20px;height:parent.height;
+        if !root.collecting:HorizontalLayout{x:0px;y:101px;width:536px;height:24px;spacing:2px;
+            Filter{title:"All";total:root.everything;tone:C.ink;selected:root.current==0;tap=>{root.choose(0);}}
+            Filter{title:!root.transfers&&root.grab?"Collected":"Finished";total:root.success;selected:root.current==1;tap=>{root.choose(1);}}
+            if root.transfers||!root.grab:Filter{title:root.transfers?"Active":"Pending";total:root.pending;tone:C.blue;selected:root.current==2;tap=>{root.choose(2);}}
+            Filter{title:"Review";total:root.issues;tone:C.gold;selected:root.current==3;tap=>{root.choose(3);}}
+            Filter{title:root.transfers?"Paused":"Disabled";total:root.disabled-count;tone:C.dim;selected:root.current==4;tap=>{root.choose(4);}}
+        }
+        if root.collecting:Note{x:4px;width:485px;y:100px;height:27px;text:root.copy-enabled?"Clipboard monitoring on    ·    New links wait for Start":"Clipboard off    ·    Paste links with Ctrl+V";color:root.copy-enabled?C.mint:C.gold;}
+        Note{x:540px;width:parent.width - 544px;y:100px;height:27px;horizontal-alignment:right;text:root.transfers?root.overview:root.caption;}
+        Button{x:0;y:parent.height - 67px;height:34px;width:140px;label:"+  Add New Links";usable:!root.loading;tap=>{root.event("add");}}
+        Rectangle{x:148px;y:parent.height - 67px;width:parent.width - (root.transfers?677px:500px);height:34px;border-radius:4px;background:#131e2b;border-width:1px;border-color:search-field.has-focus?C.mint:C.border;
+            if root.query=="":Note{x:15px;height:parent.height;width:parent.width - 46px;text:!root.transfers && root.local-lists?"Search saved files    ·    plugin:missing    ·    service:youtube":"Search files, packages or hosts    ·    ext:zip,rar";font-size:14px;}
+            search-field:=TextInput{x:15px;height:parent.height;width:parent.width - 52px;font-size:14px;color:C.ink;single-line:true;text<=>root.query;edited=>{root.search(self.text);}}
+            if root.query!="":Rectangle{x:parent.width - 38px;width:38px;height:parent.height;
+                Note{text:"×";font-size:22px;horizontal-alignment:center;}
+                TouchArea{mouse-cursor:pointer;clicked=>{root.query="";root.search("");}}
+            }
+        }
+        Button{x:parent.width - (root.transfers?517px:340px);y:parent.height - 67px;width:166px;height:34px;dropdown:true;label:root.type-label;tap=>{root.menu=1;root.section=0;root.search(root.query);}}
+        Button{x:parent.width - (root.transfers?339px:162px);y:parent.height - 67px;width:162px;height:34px;dropdown:true;label:root.sorts[root.sort-by];tap=>{root.menu=2;}}
+        if root.transfers:Button{x:parent.width - 169px;y:parent.height - 67px;width:169px;height:34px;primary:!root.needs-expand;usable:root.can-act&&!root.needs-expand&&!root.expanding&&(root.collecting||!root.has-mark||root.can-resume);label:root.needs-expand?"Expand first":root.has-mark?"▶   Start selected":"▶   Start all visible";tap=>{root.start-now();}}
+        Rectangle{x:0;y:127px;width:parent.width;height:parent.height - 183px;
+            decks:=Rectangle{x:0;y:0;width:parent.width - (root.filters-open?207px:0px);height:parent.height - 103px;
+             property<bool> split:root.panel>=0 && root.split-mode;
+             property<int> expanded:root.panel>=0 && !root.split-mode?root.members.length:0;
+             leftbox:=Rectangle{x:0;width:decks.split?parent.width*0.41:parent.width;height:parent.height;background:C.card;border-radius:4px;border-width:1px;border-color:C.border;clip:true;
+              Rectangle{x:1px;y:1px;width:parent.width - 2px;height:35px;background:#223041;
+               Note{x:12px;width:decks.split?parent.width - 128px:parent.width*0.365 - 22px;text:"Package / File"+(decks.split?"":"     ·     "+root.packs.length+(root.packs.length==1?" package":" packages"));font-weight:600;color:C.ink;}
+               if !decks.split:Note{x:parent.width*0.365;width:parent.width*0.145;text:"Host";}
+               Note{x:decks.split?parent.width - 106px:parent.width*0.51;width:90px;text:decks.split?"Files":"Files / Size";}
+               if !decks.split:Note{x:parent.width*0.60;width:parent.width*0.14;text:root.collecting?"Package size":root.transfers?"Total / Speed · ETA":"Total size";}
+               if !decks.split:Note{x:parent.width*0.745;width:parent.width*0.085;text:"Status";horizontal-alignment:center;}
+               if !decks.split:Note{x:parent.width*0.84;width:parent.width*0.16 - 38px;text:root.collecting?"Action":!root.transfers&&root.grab?"Source":"Progress";horizontal-alignment:center;}
+              }
+              packs-list:=ListView{x:2px;y:36px;width:parent.width - 4px;height:parent.height - 40px;
+               for slot[i] in (root.packs.length + decks.expanded):slot-row:=Rectangle{
+                height:32px;
+                property<int> ix:i>root.panel?i - decks.expanded:i;
+                property<int> child:i - root.panel - 1;
+                property<bool> is-child:child>=0 && child<decks.expanded;
+                if !slot-row.is-child:GroupRow{
+                    idx:parent.ix;item:root.packs[parent.ix];mark:root.pack-marks[parent.ix];opened:parent.ix==root.panel;narrow:decks.split;split-mode:root.split-mode;collected:root.collecting;grab:root.collecting||(!root.transfers&&root.grab);
+                    act(a,b,c)=>{if(c!=2&&c!=4){queue-keys.focus();}if(c==7){root.open-folder();}else{root.gesture(0,a,b,c);}}
+                    context-at(px,py)=>{root.show-actions(0,self.idx,px,py);}
+                }
+                if slot-row.is-child:FileLine{
+                    property<int> row-id:root.members[parent.child];
+                    idx:parent.child;mark:root.file-marks[parent.child];collected:root.collecting;grab:root.collecting||(!root.transfers&&root.grab);
+                    priority:root.transfers?root.jobs[self.row-id].priority:"";
+                    name:root.transfers?root.jobs[self.row-id].title:root.rows[self.row-id].title;
+                    host:root.transfers?root.jobs[self.row-id].host:root.rows[self.row-id].host;
+                    state:root.transfers?root.jobs[self.row-id].state:root.rows[self.row-id].state;
+                    code:root.transfers?root.jobs[self.row-id].code:root.rows[self.row-id].code;
+                    size:root.transfers?root.jobs[self.row-id].bytes:root.rows[self.row-id].size;
+                    rate:root.transfers?root.jobs[self.row-id].speed:"";
+                    progress:root.transfers?root.jobs[self.row-id].progress:(!root.grab&&root.rows[self.row-id].code==1?1:0);
+                    act(a,b,c)=>{if(c!=2&&c!=4){queue-keys.focus();}if(c==7){root.open-folder();}else{root.gesture(1,a,b,c);}}
+                    context-at(px,py)=>{root.show-actions(1,self.idx,px,py);}
+                }
+               }
+              }
+              if root.packs.length==0:VerticalLayout{alignment:center;width:parent.width;y:42px;height:parent.height - 50px;spacing:10px;
+                T{text:root.loading?"Reading saved list…":root.everything=="0"&&root.transfers?(root.collecting?"Ready for links":"Start a download"):"No matching packages";horizontal-alignment:center;font-size:20px;font-weight:600;height:30px;}
+                Note{text:root.everything=="0"&&root.transfers?(root.collecting?"Copy links from any app, or click Paste. Nothing starts until you choose Start.":"Copy links into LinkGrabber or add new links here."):"Check the file type, search and status filters.";horizontal-alignment:center;height:22px;}
+                HorizontalLayout{alignment:center;Button{width:145px;primary:true;label:root.everything=="0"&&root.transfers?"+  Add links":"Clear filters";tap=>{root.event(root.everything=="0"&&root.transfers?"add":"reset");}}}
+              }
+             }
+             Rectangle{visible:decks.split;x:leftbox.width + 10px;width:decks.split?parent.width - leftbox.width - 10px:1px;height:parent.height;background:C.card;border-radius:10px;border-width:1px;border-color:C.border;
+              Rectangle{x:1px;y:1px;width:parent.width - 2px;height:35px;
+               T{x:12px;width:parent.width - 194px;text:root.panel>=0?root.packs[root.panel].title:"";font-size:13px;color:C.mint;font-weight:600;}
+               Note{x:parent.width - 182px;width:145px;text:root.child-label;horizontal-alignment:right;}
+               TouchArea{x:parent.width - 192px;width:155px;mouse-cursor:pointer;clicked=>{queue-keys.focus();root.gesture(1,0,0,3);}}
+               T{x:parent.width - 34px;width:32px;text:"×";horizontal-alignment:center;font-size:19px;color:C.dim;}
+               TouchArea{x:parent.width - 34px;width:32px;mouse-cursor:pointer;clicked=>{root.gesture(1,0,0,4);}}
+              }
+              Rectangle{x:1px;y:35px;width:parent.width - 2px;height:1px;background:C.border;}
+              members-list:=ListView{x:2px;y:36px;width:max(1px,parent.width - 4px);height:parent.height - 40px;
+               for ix[j] in root.members:MemberRow{
+                idx:j;priority:root.transfers?root.jobs[ix].priority:"";mark:root.file-marks[j];name:root.transfers?root.jobs[ix].title:root.rows[ix].title;
+                state:root.transfers?root.jobs[ix].state:root.rows[ix].state;code:root.transfers?root.jobs[ix].code:root.rows[ix].code;
+                amount:root.transfers?root.jobs[ix].amount:root.rows[ix].size;progress:root.transfers?root.jobs[ix].progress:0;
+                act(a,b,c)=>{if(c!=2&&c!=4){queue-keys.focus();}if(c==7){root.open-folder();}else{root.gesture(1,a,b,c);}}
+                    context-at(px,py)=>{root.show-actions(1,self.idx,px,py);}
+               }
+              }
+             }
+            }
+            if root.filters-open:Rectangle{x:parent.width - 201px;y:0;width:201px;height:decks.height;border-width:1px;border-color:C.border;border-radius:4px;background:C.card;clip:true;
+                Rectangle{x:1px;y:1px;width:parent.width - 2px;height:35px;background:#223041;
+                    T{x:12px;width:102px;text:"Views";font-size:13px;font-weight:600;}
+                    Tab{x:parent.width - 72px;width:69px;label:"Reset";tap=>{root.tick-type(-1);}}
+                }
+                HorizontalLayout{x:4px;y:39px;width:parent.width - 8px;height:31px;spacing:2px;
+                    for title[i] in ["Types","Ext.","Hosts"]:Tab{label:title;selected:root.section==i;tap=>{root.section=i;root.search(root.query);side-items.content-y=0px;}}
+                }
+                side-items:=ListView{x:4px;y:74px;width:parent.width - 8px;height:max(1px,parent.height - 189px);
+                    for item[i] in root.choices:Rectangle{height:28px;border-radius:3px;
+                        background:sidebar-hit.has-hover?#32465a:item.checked?#223f45:transparent;
+                        accessible-role:checkbox;accessible-label:item.label;accessible-checked:item.checked;accessible-action-default=>{root.tick-type(i);}
+                        Tick{x:6px;state:item.checked?2:0;}
+                        T{x:28px;width:parent.width - 76px;text:item.label;color:item.checked?C.mint:C.ink;font-size:12px;font-weight:500;}
+                        Note{x:parent.width - 45px;width:37px;text:item.total;horizontal-alignment:right;}
+                        sidebar-hit:=TouchArea{mouse-cursor:pointer;clicked=>{root.tick-type(i);}}
+                    }
+                }
+                Button{x:9px;y:parent.height - 109px;width:parent.width - 18px;height:29px;label:root.expanding?"Cancel check":"Expand links";usable:root.expanding||root.can-expand;tap=>{root.command("expand",0);}}
+                Button{x:9px;y:parent.height - 74px;width:parent.width - 18px;height:29px;label:root.all-marked?"Deselect all":"Select all visible";usable:root.jobs.length>0;tap=>{queue-keys.focus();root.command("all",0);}}
+                Button{x:9px;y:parent.height - 39px;width:parent.width - 18px;height:29px;label:"Move to Downloads";usable:root.has-mark&&!root.needs-expand&&!root.expanding;tap=>{root.command("move-links",0);}}
+            }
+            Rectangle{y:parent.height - 99px;height:68px;width:parent.width;border-radius:10px;background:#172332;
+             T{x:15px;y:6px;width:parent.width - (root.transfers ? (root.can-quality ? (root.selected-video ? 552px : 439px) : root.selected-video ? 397px : 284px) : 161px);height:23px;text:root.transfers?root.job-info:root.picked;font-weight:600;}
+             Note{x:15px;y:29px;width:parent.width - (root.transfers ? (root.can-quality ? (root.selected-video ? 552px : 439px) : root.selected-video ? 397px : 284px) : 161px);height:34px;text:root.transfers?root.job-note:root.subtitle;wrap:word-wrap;}
+             if root.transfers&&root.can-quality:Button{x:parent.width - (root.selected-video ? 528px : 415px);y:16px;width:147px;dropdown:true;label:root.quality-choice<0?"Quality · Mixed":"Quality · "+root.quality-list[root.quality-choice];tap=>{root.quality-menu=1;}}
+             if root.transfers&&root.can-firefox:Button{x:parent.width - 373px;y:3px;height:29px;width:106px;label:"Firefox ↗";tap=>{root.command("firefox",0);}}
+             if root.transfers&&root.selected-video:Button{x:parent.width - 373px;y:root.can-firefox?36px:16px;height:root.can-firefox?29px:36px;width:106px;label:root.can-firefox?"Account":"YouTube";tap=>{root.account("show",3);}}
+             if root.collecting && (root.can-expand || root.expanding):Button{x:parent.width - 259px;y:16px;width:117px;label:root.expanding?"Cancel check":"Expand";primary:!root.expanding;tap=>{root.command("expand",0);}}
+             if root.transfers && !(root.collecting && (root.can-expand || root.expanding)):Button{x:parent.width - 259px;y:16px;width:117px;label:"Find names";usable:root.can-name;tap=>{root.command("find-names",0);}}
+             Button{x:parent.width - 134px;y:16px;width:119px;label:"Open folder";usable:root.can-open&&!root.revealing;tap=>{root.open-folder();}}
+            }
+        }
+        Note{x:0px;y:parent.height - 34px;width:parent.width;height:26px;text:root.reveal-note!=""?root.reveal-note:root.banner!=""?root.banner:root.snapshot;color:root.reveal-note!=""?C.blue:root.banner!=""?C.gold:C.dim;}
+    }
+    menu-keys:=FocusScope{
+        width:1px;height:1px;
+        key-pressed(ev)=>{
+            if(root.support-open && ev.text==Key.Escape){root.hide-support();return accept;}
+            if(root.main-menu>0 || root.tips){
+                if(ev.text==Key.Escape){root.main-menu=0;root.tips=false;queue-keys.focus();return accept;}
+                if(root.main-menu>0){
+                    if(ev.text==Key.DownArrow){menu-list.current=min(menu-list.options.length - 1,menu-list.current+1);return accept;}
+                    if(ev.text==Key.UpArrow){menu-list.current=max(0,menu-list.current - 1);return accept;}
+                    if(ev.text==Key.LeftArrow){root.main-menu=root.main-menu==1?5:root.main-menu - 1;return accept;}
+                    if(ev.text==Key.RightArrow){root.main-menu=root.main-menu==5?1:root.main-menu+1;return accept;}
+                    if(ev.text==Key.Return && menu-list.current>=0){root.menu-command(menu-list.options[menu-list.current]);return accept;}
+                }
+            }
+            return reject;
+        }
+    }
+    menu-list:=Rectangle{
+        in-out property<int> current:-1;
+        property<[string]> options:root.main-menu==1?(root.original-available?["Add new links…","Paste links","Import link list…","Saved downloads","Saved links","Send to JDownloader…","Open JDownloader"]:["Add new links…","Paste links","Import link list…","Saved downloads","Saved links"]):root.main-menu==2?["Search","Select all / none","Clear filters","Extract archive…","Remove selected…"]:root.main-menu==3?["Transfer settings…","Account manager…","Link rules…","Plugin support…","Clipboard monitoring"]:root.main-menu==4?["Downloads","LinkGrabber","Table view","Split view","LinkGrabber sidebar"]:["Using JD Lean"];
+        changed options=>{current=-1;}
+        visible:root.main-menu>0;
+        TouchArea{clicked=>{root.main-menu=0;queue-keys.focus();}}
+        Rectangle{x:6px+(root.main-menu - 1)*64px;y:24px;width:241px;height:menu-list.options.length*31px+10px;
+            border-radius:4px;background:#1a2938;border-width:1px;border-color:#455a71;drop-shadow-offset-y:5px;drop-shadow-blur:12px;drop-shadow-color:#00000060;
+            for action[i] in menu-list.options:Rectangle{
+                x:5px;y:5px+i*31px;width:parent.width - 10px;height:31px;
+                property<bool> usable:(action!="Extract archive…" || (root.transfers && root.can-zip)) && (action!="Remove selected…" || (root.transfers&&root.has-mark)) && (action!="Send to JDownloader…" || (root.transfers && root.has-mark && !root.collecting));
+                background:(item-hit.has-hover||menu-list.current==i)&&self.usable?#2a435d:transparent;
+                T{x:11px;width:parent.width - 64px;text:action;font-size:13px;color:parent.usable?C.ink:#617386;}
+                Note{x:parent.width - 49px;width:39px;horizontal-alignment:right;color:C.mint;text:action=="Search"?"Ctrl+F":action=="Paste links"?"Ctrl+V":action=="Select all / none"?"Ctrl+A":action=="Remove selected…"?"Del":action=="Clipboard monitoring"?(root.copy-enabled?"On":"Off"):action=="LinkGrabber sidebar"?(root.sidebar?"On":"Off"):"";}
+                item-hit:=TouchArea{enabled:parent.usable;mouse-cursor:pointer;clicked=>{root.menu-command(action);}}
+            }
+        }
+    }
+    if root.tips:Rectangle{background:#050a12db;TouchArea{clicked=>{root.tips=false;}}
+        Rectangle{width:505px;height:304px;border-radius:10px;border-color:C.border;border-width:1px;background:C.card;TouchArea{}
+            T{x:24px;y:18px;height:32px;text:"JD Lean 0.10";font-size:21px;font-weight:600;}
+            T{x:24px;y:63px;height:170px;width:parent.width - 48px;wrap:word-wrap;text:"Copy one or more public web links from any app while Clipboard is on. Ctrl+V in the list also works with monitoring off. Protected clipboard formats are skipped.\n\nLinkGrabber can check filenames. For folders and playlists, choose Expand to list the files, then Start to download your selection.\n\nRight-click for actions or double-click to show a file in its folder.";}
+            Button{x:parent.width - 141px;y:245px;width:117px;primary:true;label:"Close";tap=>{root.tips=false;queue-keys.focus();}}
+        }
+    }
+    if root.support-open:Rectangle{
+        background:#040912dc;
+        TouchArea{clicked=>{root.hide-support();}}
+        Rectangle{width:min(1040px,root.width - 64px);height:min(710px,root.height - 44px);border-radius:11px;border-color:#374b61;border-width:1px;background:C.card;
+            TouchArea{}
+            T{x:25px;y:15px;height:34px;width:345px;text:"Plugin support";font-size:23px;font-weight:650;}
+            Note{x:26px;y:49px;height:22px;width:parent.width - 365px;text:root.support-tab==4?"Standalone setup checks run locally. No accounts or files are downloaded.":root.support-tab==3?"Optional TorBox Web support. Get site list contacts TorBox without signing in.":"Saved list checks run locally on this PC. No sites are contacted.";}
+            Button{x:parent.width - 323px;y:23px;width:199px;label:root.support-busy?"Checking…":root.support-tab==4?"Check setup":root.support-tab==3?"Get site list":root.support-ready?"Check again":"Check saved lists";primary:true;usable:!root.support-busy;tap=>{root.plugin-action(root.support-tab==4?"check-tools":root.support-tab==3?"fetch":"audit");}}
+            Button{x:parent.width - 115px;y:23px;width:90px;label:"Close";tap=>{root.hide-support();}}
+            Rectangle{x:24px;y:83px;height:39px;width:parent.width - 48px;background:#101b28;border-radius:4px;
+                Tab{x:0px;width:137px;label:"All plugins";selected:root.support-tab==0;tap=>{root.plugin-action("all");}}
+                Tab{x:137px;width:140px;label:"Saved lists";selected:root.support-tab==1;tap=>{root.plugin-action("saved");}}
+                Tab{x:277px;width:145px;label:"Needs review";selected:root.support-tab==2;tap=>{root.plugin-action("review");}}
+                Tab{x:422px;width:148px;label:"TorBox sites";selected:root.support-tab==3;tap=>{root.plugin-action("sites");}}
+                Tab{x:570px;width:131px;label:"Standalone";selected:root.support-tab==4;tap=>{root.plugin-action("setup");}}
+                Field{x:parent.width - 276px;y:1px;width:275px;height:37px;hint:root.support-tab==4?"Filter checks":root.support-tab==3?"Search TorBox sites":root.support-tab==0?"Service, domain or method":"Filter by service or method";value<=>root.support-search;}
+            }
+            Note{x:26px;y:127px;height:32px;width:parent.width - 52px;font-weight:600;color:root.support-error?C.gold:C.mint;text:root.support-stats;}
+            Rectangle{x:24px;y:163px;width:parent.width - 48px;height:parent.height - 221px;clip:true;border-radius:6px;border-color:C.border;border-width:1px;background:#111b28;
+                Rectangle{x:1px;y:1px;height:33px;width:parent.width - 2px;background:#213043;
+                    Note{x:14px;width:145px;text:root.support-tab==4?"Component":"Service";color:C.ink;font-weight:600;}
+                    Note{x:170px;width:136px;text:root.support-tab>=3?"Status":"Method";color:C.ink;font-weight:600;}
+                    Note{x:305px;width:parent.width - 535px;text:root.support-tab==4?"How it works without JDownloader":root.support-tab==3?"Host type and domains":"Supported links and requirements";color:C.ink;font-weight:600;}
+                    if root.support-tab>0 && root.support-tab<3:Note{x:parent.width - 222px;width:90px;text:"Downloads";horizontal-alignment:right;color:C.ink;font-weight:600;}
+                    if root.support-tab>0 && root.support-tab<3:Note{x:parent.width - 122px;width:96px;text:"LinkGrabber";horizontal-alignment:right;color:C.ink;font-weight:600;}
+                }
+                listing:=ListView{x:2px;y:34px;width:parent.width - 4px;height:parent.height - 36px;
+                    for row[i] in root.support-rows:Rectangle{height:51px;background:hover.has-hover?#23394c:Math.mod(i,2)==0?#162334:#121e2c;
+                        accessible-role:text;accessible-label:row.service+" "+row.method+" "+row.details;
+                        T{x:12px;width:146px;font-weight:600;font-size:13px;text:row.service;}
+                        Rectangle{x:167px;width:119px;height:24px;border-radius:5px;
+                            property<color> tone:row.code==0?C.mint:row.code==1?#c8bafb:row.code==2?C.blue:row.code==3?C.dim:C.gold;
+                            background:tone.with-alpha(0.10);
+                            Note{font-weight:600;horizontal-alignment:center;text:row.method;color:parent.tone;}
+                        }
+                        Note{x:303px;width:parent.width - (root.support-tab>0 && root.support-tab<3?516px:331px);height:46px;color:#c1d0e0;wrap:word-wrap;text:row.details;}
+                        if root.support-tab>0 && root.support-tab<3:T{x:parent.width - 210px;width:90px;horizontal-alignment:right;text:row.downloads;font-size:13px;color:row.downloads=="0"||row.downloads=="—"?C.dim:C.mint;}
+                        if root.support-tab>0 && root.support-tab<3:T{x:parent.width - 110px;width:96px;horizontal-alignment:right;text:row.collected;font-size:13px;color:row.collected=="0"||row.collected=="—"?C.dim:C.mint;}
+                        hover:=TouchArea{}
+                        if root.support-tab>0 && root.support-tab<3 && row.downloads!="0" && row.downloads!="—":TouchArea{x:parent.width - 210px;width:90px;mouse-cursor:pointer;enabled:!root.loading;clicked=>{root.open-matches(row.query,false);}}
+                        if root.support-tab>0 && root.support-tab<3 && row.collected!="0" && row.collected!="—":TouchArea{x:parent.width - 110px;width:96px;mouse-cursor:pointer;enabled:!root.loading;clicked=>{root.open-matches(row.query,true);}}
+                    }
+                }
+                if root.support-rows.length==0:Note{height:38px;horizontal-alignment:center;text:root.support-busy?"Checking…":root.support-search!=""?"No matching service":root.support-tab==4?"Choose Check setup to inspect the local installation.":root.support-tab==3?"No directory loaded":root.support-ready?"No entries to show":"Choose Check saved lists to read the two local copies.";}
+
+            }
+            Note{x:26px;y:parent.height - 48px;width:parent.width - 52px;height:36px;wrap:word-wrap;text:root.support-tab==4?"Verified tools match this release. Found means a file is present. Check saved lists separately before retiring JDownloader.":root.support-tab==3?"Online status is reported by TorBox. Individual links, account limits and plan requirements can vary. Sending a link always requires confirmation.":root.support-tab==0?"Direct HTTP is also available for ordinary file links. Media helper uses the bundled yt-dlp. Some YouTube formats also use FFmpeg.":"Click a green count to see the matching saved entries. Matches describe link formats only. Hosts may still require sign-in or a browser.";}
+        }
+    }
+    // Keep in-window menus in logical coordinates, including at high DPI.
+    popup-keys:=FocusScope{
+        width:1px;height:1px;
+        changed has-focus => {if(!self.has-focus && root.actions-open){root.dismiss-actions();}}
+        key-pressed(e)=>{
+            if(!root.actions-open){return reject;}
+            if(e.text==Key.Escape || e.text==Key.Tab){root.dismiss-actions();queue-keys.focus();}
+            else if(e.text==Key.DownArrow){root.action-index=Math.mod(root.action-index+1,root.row-actions.length);}
+            else if(e.text==Key.UpArrow){root.action-index=root.action-index<=0?root.row-actions.length - 1:root.action-index - 1;}
+            else if(e.text==Key.Home){root.action-index=0;}
+            else if(e.text==Key.End){root.action-index=root.row-actions.length - 1;}
+            else if(e.text==Key.Return || e.text==Key.Space){root.run-action(root.action-index);}
+            return accept;
+        }
+    }
+    if root.actions-open:Rectangle {
+        TouchArea{
+            pointer-event(ev)=>{if(ev.kind==PointerEventKind.down){root.dismiss-actions();queue-keys.focus();}}
+        }
+        menu-box:=Rectangle {
+            width:266px;height:43px+root.row-actions.length*32px;
+            x:clamp(root.action-x,6px,root.width - self.width - 6px);
+            y:clamp(root.action-y,6px,root.height - self.height - 6px);
+            border-width:1px;border-color:#405369;border-radius:9px;background:#172333;
+            drop-shadow-color:#0007;drop-shadow-blur:14px;drop-shadow-offset-y:4px;
+            TouchArea{}
+            Note{x:15px;y:2px;width:parent.width - 28px;height:32px;color:C.mint;font-weight:600;
+                text:root.select-count==1?"1 file selected":root.select-count+" files selected";}
+            Rectangle{x:1px;y:33px;width:parent.width - 2px;height:1px;background:#304254;}
+            for choice[i] in root.row-actions:Rectangle{
+                x:6px;y:37px+i*32px;width:parent.width - 12px;height:32px;
+                if choice.divider:Rectangle{y:0px;height:1px;background:#304254;}
+                Rectangle{y:1px;height:30px;background:i==root.action-index?(choice.id=="remove"?#512e3a:#2c4459):transparent;border-radius:5px;}
+                T{x:10px;width:parent.width - (choice.hint==""?18px:69px);font-size:13px;font-weight:choice.id=="folder"?600:500;
+                    color:choice.id=="remove"?#ff9d9d:C.ink;text:choice.label;}
+                Note{x:parent.width - 59px;width:48px;horizontal-alignment:right;text:choice.hint;}
+                accessible-role:button;accessible-label:choice.label;accessible-action-default=>{root.run-action(i);}
+                TouchArea{mouse-cursor:pointer;moved=>{root.action-index=i;}clicked=>{root.run-action(i);}}
+            }
+        }
+    }
+    if root.accounts:Rectangle{background:#050a12db;TouchArea{}
+      Rectangle{width:848px;height:588px;background:C.card;border-radius:16px;border-color:#374a60;border-width:1px;TouchArea{}
+        Rectangle{x:0;y:0;width:222px;height:parent.height;background:#111b26;border-radius:16px;
+          T{x:22px;y:21px;width:180px;height:34px;text:"Accounts";font-size:23px;font-weight:700;}
+          Note{x:23px;y:74px;width:176px;height:22px;text:"SERVICE";font-size:11px;letter-spacing:1.6px;font-weight:600;}
+          for site[i] in ["MEGA","TorBox","Internet Archive","YouTube","GoFile"]:Rectangle{
+            x:12px;y:105px+52px*i;width:198px;height:46px;border-radius:8px;
+            background:root.provider==i?#223e43:switcher.has-hover?#223142:transparent;
+            Rectangle{x:13px;width:8px;height:8px;border-radius:4px;background:root.active-services[i]?C.mint:#47576c;}
+            T{x:33px;width:155px;height:parent.height;text:site;font-weight:600;color:root.provider==i?C.mint:C.ink;}
+            switcher:=TouchArea{enabled:!root.account-busy;mouse-cursor:pointer;clicked=>{root.account("show",i);}}
+          }
+          Button{x:19px;y:376px;width:182px;label:"Import JD list…";usable:!root.account-busy;tap=>{root.account("import-list",0);}}
+          Note{x:23px;y:420px;width:174px;height:130px;wrap:word-wrap;text:"Import JD host counts from JSON. Sign in separately. Green means enabled. Copy Link pauses here.";}
+        }
+        Rectangle{x:247px;y:21px;width:576px;height:545px;
+          T{x:0;y:0;width:217px;height:36px;font-size:21px;font-weight:700;text:["MEGA","TorBox","Internet Archive","YouTube","GoFile"][root.provider];}
+          if root.provider<4:Button{x:225px;y:0;width:110px;label:"Public test";usable:!root.account-busy;tap=>{root.account("public",0);}}
+          if root.provider<4:Button{x:343px;y:0;width:134px;label:"Check profile";primary:root.profile-active;usable:root.profile-active&&!root.account-busy;tap=>{root.account("check",0);}}
+          Button{x:485px;y:0;width:91px;label:"Close";usable:!root.account-busy;tap=>{root.account("close",0);}}
+          Note{x:0;y:42px;width:576px;height:62px;wrap:word-wrap;text:[
+            "Sign in to list Cloud Drive files. Public file and folder links also work without signing in. The Rust client stores a session after login and discards the password.",
+            "Use your API key to list finished Web, Torrent and Usenet files. Imports are paused. New Web sends one link to TorBox after confirmation.",
+            "Public item pages work without signing in. Enable an access and secret key to request files via the Archive S3 API. This does not grant access to lending or browser-only items.",
+            "For a Firefox sign-in, select a video and click Firefox ↗ to use Member Backup. To download inside JD Lean, choose a YouTube-only Netscape .txt. Signed-in use can risk account restrictions.",
+            "Use a GoFile Premium API token for supported folder listings. An enabled profile replaces the legacy Settings token. Clear that older token in Settings before removing the last profile."
+          ][root.provider];}
+          Note{x:0;y:108px;width:350px;height:22px;text:"SAVED PROFILES";font-weight:600;color:C.mint;letter-spacing:1px;}
+          Note{x:316px;y:108px;width:260px;height:22px;horizontal-alignment:right;text:root.setup-count;color:C.gold;}
+          if root.profiles.length==0:Rectangle{x:0;y:134px;height:71px;width:576px;border-radius:8px;background:#101a25;
+            Note{text:"No profiles saved for this service";horizontal-alignment:center;width:parent.width;}
+          }
+          if root.profiles.length>0:ListView{x:0;y:134px;width:576px;height:71px;
+            for profile[i] in root.profiles:Rectangle{height:34px;border-radius:5px;background:i==root.profile-index?#234149:select-prof.has-hover?#233448:#101a25;
+              T{x:12px;width:parent.width - 130px;text:profile.label;font-size:13px;}
+              Note{x:parent.width - 111px;width:97px;text:profile.active?"Enabled":"Off";color:profile.active?C.mint:C.dim;horizontal-alignment:right;}
+              select-prof:=TouchArea{enabled:!root.account-busy;mouse-cursor:pointer;clicked=>{root.account("select",i);}}
+            }
+          }
+          if root.profiles.length>0:HorizontalLayout{x:0;y:214px;width:576px;height:33px;spacing:7px;
+            Button{label:root.profile-active?"Disable":"Enable";usable:!root.account-busy;tap=>{root.account("toggle",0);}}
+            if root.provider==0:Button{label:"Cloud Drive";usable:root.profile-active&&!root.account-busy;tap=>{root.pending-account="cloud";}}
+            if root.provider==1:Button{label:"New Web";usable:root.profile-active&&!root.account-busy;tap=>{root.tor-link="";root.pending-account="submit";}}
+            if root.provider==1:Button{label:"Web";usable:root.profile-active&&!root.account-busy;tap=>{root.pending-account="webdl";}}
+            if root.provider==1:Button{label:"Torrents";usable:root.profile-active&&!root.account-busy;tap=>{root.pending-account="torrents";}}
+            if root.provider==1:Button{label:"Usenet";usable:root.profile-active&&!root.account-busy;tap=>{root.pending-account="usenet";}}
+            if root.provider==3:Button{label:"Verify & replace file";usable:root.account-user!=""&&!root.account-busy;tap=>{root.account("replace-file",0);}}
+            if root.provider==0:Button{label:"Sign out";usable:!root.account-busy;tap=>{root.pending-account="logout";}}
+            Button{label:"Forget";usable:!root.account-busy;tap=>{root.pending-account="forget";}}
+          }
+          Rectangle{x:0;y:264px;height:1px;width:576px;background:C.border;}
+          Note{x:0;y:277px;height:23px;width:360px;text:"ADD PROFILE";font-weight:600;color:C.mint;letter-spacing:1px;}
+          Field{locked:root.account-busy;x:0;y:308px;width:root.provider==0||root.provider==2?278px:576px;value<=>root.profile-name;hint:"Profile label  ·  default Personal";}
+          if root.provider==0||root.provider==2:Field{locked:root.account-busy;x:288px;y:308px;width:288px;value<=>root.account-user;hint:root.provider==0?"MEGA email":"S3 access key";secret:root.provider==2;}
+          if root.provider!=3:Field{locked:root.account-busy;x:0;y:356px;width:root.provider==0?278px:576px;value<=>root.account-secret;hint:["MEGA password","TorBox API key","S3 secret key","","GoFile Premium token"][root.provider];secret:true;}
+          if root.provider==0:Field{locked:root.account-busy;x:288px;y:356px;width:288px;value<=>root.account-code;hint:"Two-factor code if required";secret:true;}
+          if root.provider==3:Button{x:0;y:356px;width:576px;label:root.account-user==""?"Choose YouTube cookies file (.txt)…":"File selected   ·   Choose a different file…";usable:!root.account-busy;tap=>{root.account("pick",0);}}
+          Note{x:0;y:407px;width:576px;height:68px;wrap:word-wrap;color:root.account-info!=""?C.gold:C.dim;text:root.account-busy?"Working…":root.account-info!=""?root.account-info:"Your entries stay here if a check fails. Saving, changing service, clearing the form or closing Accounts removes them from the form.";}
+          Button{x:0;y:493px;height:40px;width:124px;label:"Clear form";usable:!root.account-busy;tap=>{root.account("clear",0);}}
+          if root.provider>0&&root.provider<4:Button{x:135px;y:493px;height:40px;width:214px;label:"Save without checking";usable:!root.account-busy;tap=>{root.account("add",0);}}
+          Button{x:360px;y:493px;height:40px;width:216px;primary:true;label:root.provider==0?"Sign in to MEGA":root.provider<4?"Verify and save":"Save and enable";usable:!root.account-busy;tap=>{root.account(root.provider>0&&root.provider<4?"checked":"add",0);}}
+        }
+        if root.pending-account!="":Rectangle{background:#040910d1;border-radius:16px;TouchArea{}
+          Rectangle{width:496px;height:219px;border-radius:12px;background:C.card;border-width:1px;border-color:C.border;
+            T{x:24px;y:15px;width:448px;height:36px;font-weight:700;font-size:18px;text:root.pending-account=="submit"?"Start a TorBox Web download?":root.pending-account=="forget"?"Forget this profile?":root.pending-account=="logout"?"Sign out of MEGA?":"Import cloud files paused?";}
+            if root.pending-account=="submit":Note{x:24px;y:51px;height:55px;width:448px;wrap:word-wrap;text:"TorBox will receive the complete URL and may use your quota. Use only a public file you have permission to download.";}
+            if root.pending-account=="submit":Field{x:24px;y:108px;width:448px;value<=>root.tor-link;hint:"Public HTTPS file URL";}
+            if root.pending-account!="submit":Note{x:24px;y:54px;width:448px;height:94px;wrap:word-wrap;text:root.pending-account=="forget"?"This removes only the local profile. It does not revoke a remote session or delete a YouTube file. Private jobs tied to this profile will need importing again.":root.pending-account=="logout"?"Ends this JD Lean MEGA session and forgets the local profile. Private jobs will need importing again.":"JD Lean will fetch the file list and add up to 5,000 matching entries to Downloads. Existing rules apply. Nothing starts until you resume it.";}
+            Button{x:24px;y:160px;width:115px;label:"Cancel";tap=>{root.pending-account="";root.tor-link="";}}
+            Button{x:303px;y:160px;width:169px;label:root.pending-account=="submit"?"Send to TorBox":"Confirm";primary:true;tap=>{root.account(root.pending-account,0);root.pending-account="";}}
+          }
+        }
+      }
+    }
+    if root.keep-dialog:Rectangle{background:#060a12db;TouchArea{}
+      Rectangle{width:586px;height:289px;background:C.card;border-radius:13px;border-width:1px;border-color:C.border;
+        T{x:24px;y:18px;width:520px;height:34px;text:"Keep both lists in JD Lean";font-weight:700;font-size:20px;}
+        Note{x:24px;y:55px;width:538px;height:87px;wrap:word-wrap;text:"Copy saved Downloads and LinkGrabber details and supported URLs into Windows-protected local storage. This replaces the last copy and keeps one previous revision. Account settings and partial files stay with JDownloader.";}
+        Note{x:24px;y:140px;width:538px;height:73px;wrap:word-wrap;color:C.mint;text:root.keep-result;}
+        Button{x:24px;y:228px;width:104px;label:"Close";usable:!root.loading;tap=>{root.keep-dialog=false;}}
+        Button{x:383px;y:228px;width:179px;primary:true;label:"Save local copies";usable:!root.loading;tap=>{root.event("keep");}}
+      }
+    }
+    if root.menu!=0:Rectangle {
+      TouchArea{clicked=>{root.menu=0;}}
+      Rectangle{x:parent.width - (root.menu==1?494px:264px);y:parent.height - 556px;width:root.menu==1?330px:240px;height:root.menu==1?481px:root.transfers?483px:450px;
+        border-width:1px;border-color:#40536a;background:#192635;border-radius:12px;drop-shadow-color:#00000066;drop-shadow-blur:18px;drop-shadow-offset-y:6px;
+        TouchArea{}
+        Note{x:19px;y:8px; height:28px;width:parent.width - 38px;text:root.menu==1?(root.section==2?"HOSTS     ·     MATCH ANY":"TYPES & EXTENSIONS     ·     MATCH ANY"):"SORT BY";font-weight:700;color:C.mint;}
+        if root.menu==1:Rectangle{x:10px;y:36px;width:parent.width - 20px;height:433px;
+          HorizontalLayout{x:0;y:0;width:parent.width;height:32px;spacing:5px;
+            for title[i] in ["Types","Extensions","Hosts"]:Button{height:32px;label:title;primary:root.section==i;tap=>{root.section=i;root.search(root.query);filter-list.content-y=0px;}}
+          }
+          filter-list:=ListView{x:0;y:39px;width:parent.width;height:344px;
+            for item[i] in root.choices:Rectangle{height:34px;border-radius:6px;
+              background:hit.has-hover?#32465a:item.checked?#223f45:transparent;
+              accessible-role:checkbox;accessible-label:item.label;accessible-checked:item.checked;accessible-action-default=>{root.tick-type(i);}
+              Tick{x:10px;state:item.checked?2:0;}
+              T{x:36px;width:parent.width - 115px;text:item.label;color:item.checked?C.mint:C.ink;font-size:13px;font-weight:600;}
+              Note{x:parent.width - 72px;width:60px;text:item.total;horizontal-alignment:right;}
+              hit:=TouchArea{mouse-cursor:pointer;clicked=>{root.tick-type(i);}}
+            }
+          }
+          Button{x:0;y:394px;width:148px;label:"Reset filters";tap=>{root.tick-type(-1);filter-list.content-y=0px;}}
+          Button{x:158px;y:394px;width:152px;label:"Done";primary:true;tap=>{root.menu=0;}}
+        }
+        if root.menu==2:Rectangle{x:10px;y:40px;width:parent.width - 20px;height:parent.height - 44px;
+          for label[i] in root.sorts:Rectangle{x:0;y:i*33px;width:parent.width;height:32px;visible:i!=12 || root.transfers;border-radius:6px;
+            background:sort-hit.has-hover?#32465a:root.sort-by==i?#223f45:transparent;
+            accessible-role:button;accessible-label:label;accessible-action-default=>{root.sort-by=i;root.menu=0;root.event("sort");}
+            T{x:11px;width:180px;text:label;color:root.sort-by==i?C.mint:C.ink;font-size:13px;font-weight:600;}
+            if root.sort-by==i:T{x:parent.width - 25px;width:20px;text:"✓";color:C.mint;}
+            sort-hit:=TouchArea{mouse-cursor:pointer;clicked=>{root.sort-by=i;root.menu=0;root.event("sort");}}
+          }
+        }
+      }
+    }
+    if root.automation:Rectangle{background:#040910ce;TouchArea{}
+      Rectangle{width:694px;height:588px;border-radius:16px;background:C.card;border-color:#374a60;border-width:1px;
+        TouchArea{}
+        T{x:24px;y:19px;width:630px;height:34px;text:"Transfer rules";font-size:22px;font-weight:700;}
+        Note{x:24px;y:59px;width:646px;height:25px;text:"Runs from top to bottom on new links, copied files and album entries. Existing transfers stay as they are.";}
+        T{x:24px;y:102px;height:25px;width:646px;text:"When a new file matches";font-weight:600;}
+        field-choice:=ComboBox{x:24px;y:139px;width:142px;height:38px;model:["Extension","Host","File name","Package","File type"];}
+        Field{x:174px;y:139px;width:203px;value<=>root.pattern;hint:["mp3,flac","example.org","sample","live","Video,Audio"][field-choice.current-index];}
+        action-choice:=ComboBox{x:385px;y:139px;width:155px;height:38px;model:["Set package","Exclude","High priority","Normal priority","Low priority","Pause"];}
+        Button{x:548px;y:139px;width:122px;height:38px;label:"+  Add rule";tap=>{root.command("append",field-choice.current-index*10+action-choice.current-index);}}
+        if action-choice.current-index==0:Field{x:24px;y:186px;width:353px;value<=>root.rule-pkg;hint:"Destination package name";}
+        Note{x:action-choice.current-index==0?385px:24px;y:186px;width:action-choice.current-index==0?285px:646px;height:38px;wrap:word-wrap;text:"Separate alternatives with commas. Matching ignores case.";}
+        T{x:24px;y:242px;width:646px;height:24px;text:"Edit rules";font-weight:600;}
+        Note{x:135px;y:242px;width:533px;height:24px;text:"One per line. Start a line with # to turn it off. Delete the line to remove it.";}
+        TextEdit{x:24px;y:275px;width:646px;height:134px;text<=>root.rules;font-size:14px;}
+        Rectangle{x:24px;y:422px;width:646px;height:40px;border-radius:7px;background:#1c2938;
+          Tick{x:12px;state:root.auto-extract?2:0;}
+          T{x:39px;width:598px;font-size:13px;text:"Automatically extract completed ZIP, 7z and RAR files to new folders. Keep the originals.";}
+          TouchArea{mouse-cursor:pointer;clicked=>{root.auto-extract=!root.auto-extract;}}
+        }
+        Note{x:24px;y:466px;height:48px;width:646px;wrap:word-wrap;text:root.add-info;color:C.gold;}
+        Button{x:24px;y:528px;width:115px;label:"Cancel";tap=>{root.automation=false;}}
+        Button{x:508px;y:528px;width:162px;primary:true;label:"Save rules";tap=>{root.command("rules-save",0);}}
+      }
+    }
+    if root.editing:Rectangle{background:#040910ce;TouchArea{}
+      Rectangle{width:638px;height:root.single-edit?470px:410px;border-radius:16px;background:C.card;border-color:#374a60;border-width:1px;TouchArea{}
+        T{x:24px;y:19px;width:580px;height:34px;text:"Edit transfers    ·    "+root.mark-label;font-size:22px;font-weight:700;}
+        Note{x:24px;y:65px;width:590px;height:28px;text:"Blank destination and package keep their current values. Edited transfers stay paused.";}
+        Field{x:24px;y:104px;width:484px;value<=>root.target;hint:"Keep destinations";}
+        Button{x:518px;y:104px;width:96px;height:38px;label:"Browse";tap=>{root.command("browse",0);}}
+        Field{x:24px;y:157px;width:root.single-edit?284px:590px;value<=>root.pkg;hint:"Package name";}
+        if root.single-edit:Field{x:318px;y:157px;width:296px;value<=>root.fname;hint:"File name";}
+        if root.single-edit:Field{x:24px;y:210px;width:590px;value<=>root.hash;hint:"Expected SHA-256   ·   blank to clear";}
+        if root.single-edit:Field{x:24px;y:263px;width:590px;value<=>root.replacement-link;hint:"Replace address (optional)   ·   paste a fresh link to move to LinkGrabber";}
+        Note{x:24px;y:root.single-edit?315px:266px;width:590px;height:65px;wrap:word-wrap;text:root.add-info!=""?root.add-info:root.replacement-link!=""?"The new address replaces the old link and waits in LinkGrabber. The expected checksum applies to the new download.":"";color:C.gold;}
+        Button{x:24px;y:parent.height - 60px;width:115px;label:"Cancel";tap=>{root.replacement-link="";root.editing=false;}}
+        Button{x:452px;y:parent.height - 60px;width:162px;primary:true;label:root.replacement-link!=""?"Replace and pause":"Apply changes";tap=>{root.command("revise",0);}}
+      }
+    }
+    if root.adding || root.options:Rectangle{background:#040910ce;
+      TouchArea{}
+      Rectangle{x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;width:638px;height:root.options?653px:root.plugins?464px:582px;border-radius:16px;background:C.card;border-color:#374a60;border-width:1px;
+        TouchArea{}
+        T{x:24px;y:19px;width:555px;height:34px;text:root.options?"Transfer settings":"Add links";font-size:22px;font-weight:700;}
+        if !root.options:Rectangle{x:24px;y:65px;width:590px;height:235px;
+          Button{x:0;y:0;width:285px;primary:!root.plugins;usable:!root.sending;label:"Files & albums   ·   Rust";tap=>{root.plugins=false;}}
+          if root.original-available:Button{x:296px;y:0;width:294px;primary:root.plugins;usable:!root.sending;label:"JDownloader plugins";tap=>{root.plugins=true;}}
+          if !root.original-available:Note{x:296px;y:0;width:294px;height:36px;text:"Standalone mode    ·    JD Lean";horizontal-alignment:right;}
+          Note{x:0;y:42px;width:root.plugins?590px:360px;height:31px;text:root.plugins?"One URL per line. Only use links you trust.":"One URL per line or find links in pasted text.";}
+          if !root.plugins:Button{x:364px;y:42px;width:108px;height:29px;label:"Import text";tap=>{root.command("import",0);}}
+          if !root.plugins:Button{x:480px;y:42px;width:110px;height:29px;label:"Find links";tap=>{root.command("find",0);}}
+          TextEdit{y:76px;width:parent.width;height:151px;text<=>root.links;enabled:!root.sending;font-size:14px;}
+        }
+        if root.plugins && !root.options:Note{x:24px;y:299px;width:587px;height:49px;wrap:word-wrap;text:"LinkGrabber handles accounts, captchas, host plugins and archive rules. JDownloader may start downloads automatically based on your settings.";}
+        if !root.plugins || root.options:Rectangle{x:24px;y:root.options?72px:302px;height:68px;width:590px;
+           Note{x:0;y:0;width:585px;height:20px;text:root.options?"Default destination":"Save to";}
+           Field{x:0;y:25px;width:487px;value<=>root.target;}
+           Button{y:25px;x:499px;width:91px;height:38px;label:"Browse";tap=>{root.command("browse",0);}}
+        }
+        if !root.plugins && !root.options:Rectangle{x:24px;y:378px;width:590px;height:99px;
+           Field{x:0;y:0;width:286px;value<=>root.pkg;hint:"Package name  ·  defaults to host";}
+           Field{x:298px;y:0;width:292px;value<=>root.fname;hint:"Optional file name  ·  single link";}
+           Field{x:0;y:51px;width:590px;value<=>root.hash;hint:"Expected SHA-256  ·  optional for a single link";}
+        }
+        if root.options:Rectangle{x:24px;y:151px;height:172px;width:590px;
+          Note{x:0;y:0;width:186px;height:20px;text:"Parallel files   (1–12)";}
+          Note{x:200px;y:0;width:186px;height:20px;text:"Files per host   (1–12)";}
+          Note{x:400px;y:0;width:190px;height:20px;text:"Chunks per file   (1–8)";}
+          Field{x:0;y:25px;width:186px;value<=>root.slots;}
+          Field{x:200px;y:25px;width:186px;value<=>root.per-host;}
+          Field{x:400px;y:25px;width:190px;value<=>root.chunks;}
+          Note{x:0;y:77px;width:284px;height:20px;text:"Total KiB/s   (0 for unlimited)";}
+          Note{x:300px;y:77px;width:290px;height:20px;text:"Retries   (0–6)";}
+          Field{x:0;y:101px;width:286px;value<=>root.speed;}
+          Field{x:300px;y:101px;width:290px;value<=>root.retries;}
+          Note{y:151px;width:590px;height:25px;text:"The speed limit applies immediately. Other changes apply to new starts in Downloads.";}
+        }
+        if root.options:Rectangle{x:24px;y:336px;width:590px;height:141px;
+           Note{x:0;y:0;width:315px;height:20px;text:"Start window  ·  local time, blank for any time";}
+           Field{x:0;y:24px;width:288px;value<=>root.hours;hint:"22:00-07:30";}
+           Button{x:300px;y:24px;width:290px;height:38px;primary:root.auto-group;label:root.auto-group?"Auto-package by type   ·   On":"Auto-package by type   ·   Off";tap=>{root.auto-group=!root.auto-group;}}
+           Note{x:0;y:73px;width:588px;height:20px;text:"Legacy GoFile token   ·   use Accounts for new profiles";}
+           Field{x:0;y:98px;width:590px;value<=>root.token;secret:true;hint:root.stored?"Token saved   ·   blank to keep, enter - to forget":"Paste here only if you use the GoFile folder API";}
+        }
+        if root.options:Rectangle{x:24px;y:490px;width:590px;height:46px;
+           Button{x:0;y:2px;height:38px;width:202px;primary:root.auto-names;label:root.auto-names?"Auto names   ·   On":"Auto names   ·   Off";tap=>{root.auto-names=!root.auto-names;}}
+           Note{x:216px;y:0;width:374px;height:45px;wrap:word-wrap;text:"Check missing names on new paused links. This contacts file hosts and YouTube before you resume.";}
+        }
+        Note{x:24px;y:parent.height - 110px;width:590px;height:43px;wrap:word-wrap;color:C.gold;text:root.add-info;}
+        Button{x:24px;y:parent.height - 59px;width:97px;usable:!root.sending;label:"Cancel";tap=>{root.links="";root.token="";root.adding=false;root.options=false;}}
+        if root.options:Button{x:148px;y:parent.height - 59px;width:271px;dropdown:true;label:"Video default   ·   "+root.quality-list[root.quality-default];tap=>{root.quality-menu=2;}}
+        if !root.plugins && !root.options:Button{x:129px;y:parent.height - 59px;width:95px;label:"Scan page";tap=>{root.command("enqueue",2);}}
+        if !root.plugins && !root.options:Button{x:232px;y:parent.height - 59px;width:107px;label:"Add paused";tap=>{root.command("enqueue",0);}}
+        if !root.plugins && !root.options:Button{x:347px;y:parent.height - 59px;width:104px;label:"Start now";tap=>{root.command("enqueue",1);}}
+        Button{x:root.options||root.plugins?430px:459px;y:parent.height - 59px;width:root.options||root.plugins?184px:155px;primary:true;usable:!root.sending;label:root.options?"Save settings":!root.plugins?"Add to LinkGrabber":!root.running?"Open JDownloader":root.sending?"Sending…":"Send to LinkGrabber";tap=>{if(root.options){root.command("save",0);}else if(root.plugins){root.event(root.running?"send":"open");}else{root.command("enqueue",3);}}}
+      }
+    }
+    if root.confirm!="" || root.closing:Rectangle{background:#040910cb;TouchArea{}
+       Rectangle{x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;width:518px;height:205px;border-radius:15px;background:C.card;border-color:C.border;border-width:1px;
+         T{x:23px;y:17px;width:470px;height:32px;font-size:20px;font-weight:600;text:root.closing?"Saving your queue…":root.confirm=="extract"?"Extract to a new folder":root.confirm=="copy"?"Copy selected links?":root.confirm=="priority"?"Set priority":root.confirm=="package"?"Package":root.confirm=="remove"?(root.collecting?"Remove from LinkGrabber?":"Remove from Downloads?"):"Send to JDownloader?";}
+         Note{x:23px;y:51px;width:466px;height:root.confirm=="priority"?44px:76px;wrap:word-wrap;text:root.closing?"Pausing downloads and waiting for active operations to finish.":root.confirm=="extract"?"":root.confirm=="copy"?root.select-count+" selected. Both options keep the files paused and leave the saved lists untouched. Choose LinkGrabber to expand folders and playlists before starting.":root.confirm=="priority"?root.mark-label+"   ·   Higher priority files start first.":root.confirm=="package"?"Filter by the selected package, show all packages or group the selected files under a new name.":root.confirm=="remove"?root.mark-label+"   ·   Files and partial data stay on disk. Active transfers are skipped. Press Enter to remove the records or Esc to cancel.":root.mark-label+"   ·   JDownloader will receive these URLs and may start them automatically under its rules. Partial data stays in JD Lean.";}
+         if !root.closing:Button{x:23px;y:145px;width:94px;label:"Cancel";tap=>{root.secret="";root.confirm="";}}
+         if root.confirm=="extract":Rectangle{x:23px;y:55px;width:470px;height:80px;
+            Note{x:0;y:0;width:470px;height:21px;text:"ZIP, 7z or RAR   ·   One password for all selected archives.";}
+            Field{x:0;y:29px;width:470px;value<=>root.secret;hint:"Archive password (optional)";secret:true;}
+         }
+         if root.confirm=="extract":Button{x:300px;y:145px;width:195px;primary:true;label:"Extract";tap=>{root.confirm="";root.command("extract",0);}}
+         if root.confirm=="copy":Button{x:143px;y:145px;width:162px;label:"To Downloads";tap=>{root.confirm="";root.event("copy");}}
+         if root.confirm=="copy":Button{x:316px;y:145px;width:179px;primary:true;label:"To LinkGrabber";tap=>{root.confirm="";root.event("copy-grabber");}}
+         if root.confirm=="priority":HorizontalLayout{x:138px;y:99px;width:356px;spacing:10px;
+            Button{label:"Move to top";tap=>{root.confirm="";root.command("first",0);}}
+            Button{label:"Move to bottom";tap=>{root.confirm="";root.command("last",0);}}
+         }
+         if root.confirm=="priority":HorizontalLayout{x:138px;y:145px;width:356px;spacing:10px;
+            for title[i] in ["Low","Normal","High"]:Button{label:title;tap=>{root.confirm="";root.command(i==0?"low":i==1?"normal":"high",0);}}
+         }
+         if root.confirm=="package":Rectangle{x:129px;y:145px;width:365px;height:36px;
+            Button{x:0;width:125px;label:root.job-pkg!=""?"All packages":"This package";tap=>{root.confirm="";root.command("group",0);}}
+            Field{x:133px;width:148px;value<=>root.pkg;hint:"Package name";}
+            Button{x:289px;width:76px;primary:true;label:"Apply";usable:root.pkg!=""&&root.has-mark;tap=>{root.confirm="";root.command("regroup",0);}}
+         }
+         if root.confirm=="remove"||root.confirm=="handoff":Button{x:300px;y:145px;width:195px;primary:true;label:root.confirm=="remove"?"Remove records":root.running?"Send to LinkGrabber":"Open JDownloader";tap=>{if(root.confirm=="handoff"&&!root.running){root.event("open");}else{root.command(root.confirm,0);}root.confirm="";}}
+       }
+    }
+
+    if root.quality-menu!=0:Rectangle{
+        background:#04091062;
+        TouchArea{clicked=>{root.quality-menu=0;}}
+        Rectangle{
+            x:root.quality-menu==2?(parent.width - 318px)/2:parent.width - (root.selected-video ? 552px : 439px);
+            y:root.quality-menu==2?(parent.height - 262px)/2:parent.height - 426px;
+            width:301px;height:391px;background:#182536;border-radius:12px;border-color:#40536a;border-width:1px;
+            TouchArea{}
+            Note{x:19px;y:8px;width:270px;height:25px;font-weight:600;letter-spacing:1px;color:C.mint;text:root.quality-menu==2?"VIDEO   ·   NEW LINKS":"VIDEO   ·   SELECTION";}
+            for label[i] in root.quality-list:Rectangle{
+                x:9px;y:41px + 34px * i;width:283px;height:33px;border-radius:6px;
+                property<bool> chosen:i==(root.quality-menu==2?root.quality-default:root.quality-choice);
+                background:qhit.has-hover?#32465a:chosen?#223f45:transparent;
+                accessible-role:button;accessible-label:label+" "+root.quality-desc[i];accessible-action-default=>{root.pick-quality(i);}
+                T{x:11px;width:85px;height:parent.height;text:label;font-size:13px;font-weight:600;color:parent.chosen?C.mint:C.ink;}
+                Note{x:98px;width:156px;height:parent.height;text:root.quality-desc[i];}
+                if chosen:T{x:258px;width:20px;height:33px;text:"✓";color:C.mint;}
+                qhit:=TouchArea{mouse-cursor:pointer;clicked=>{root.pick-quality(i);}}
+            }
+            Note{x:19px;y:350px;width:270px;height:33px;text:"Resolution limits allow lower qualities.";color:C.dim;}
+        }
+    }
+}
