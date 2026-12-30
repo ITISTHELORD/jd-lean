@@ -36,3 +36,11 @@ queues/
 cookies*
 *.cookies
 *.dpapi
+
+# Generated UI and timing runs
+*-samples.csv
+bench.marker
+compact.marker
+end.marker
+preview-errors.txt
+portable/
