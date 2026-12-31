@@ -129,7 +129,10 @@ fn unpack(path: &Path, pw: &str, dst: &mut Output) -> Res<()> {
                 if e.is_symlink() {
                     return Err("ZIP symbolic link refused.".into());
                 }
-                let entry_name = e.name().to_owned();
+                let entry_name = e
+                    .name()
+                    .map_err(|_| "Cannot read ZIP entry name.")?
+                    .into_owned();
                 dst.copy(&entry_name, e.size(), e.is_dir(), &mut e)?;
             }
         }

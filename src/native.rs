@@ -68,6 +68,8 @@ impl View {
         w.invoke_job_top()
     }
     fn draw(&mut self, w: &Desk) {
+        // Keep the clipboard disclosure tied to saved settings, even if a dialog is cancelled.
+        w.set_lookup_active(!self.q.cfg().names_off);
         let grabbed = self.q.grabbed_count();
         w.set_inbox_count(grabbed as i32);
         w.set_download_count(self.q.jobs().len().saturating_sub(grabbed) as i32);

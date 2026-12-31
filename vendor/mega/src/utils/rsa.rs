@@ -4,10 +4,10 @@ use crate::{Error, Result};
 
 #[derive(Debug, Clone, Default, Zeroize)]
 pub struct RsaPrivateKey {
-    pub p: rsa::BigUint,
-    pub q: rsa::BigUint,
-    pub d: rsa::BigUint,
-    pub u: rsa::BigUint,
+    pub p: num_bigint_dig::BigUint,
+    pub q: num_bigint_dig::BigUint,
+    pub d: num_bigint_dig::BigUint,
+    pub u: num_bigint_dig::BigUint,
 }
 
 impl RsaPrivateKey {
@@ -17,15 +17,15 @@ impl RsaPrivateKey {
         let (d, data) = get_mpi(data)?;
         let (u, _) = get_mpi(data)?;
         Ok(Self {
-            p: rsa::BigUint::from_bytes_be(p),
-            q: rsa::BigUint::from_bytes_be(q),
-            d: rsa::BigUint::from_bytes_be(d),
-            u: rsa::BigUint::from_bytes_be(u),
+            p: num_bigint_dig::BigUint::from_bytes_be(p),
+            q: num_bigint_dig::BigUint::from_bytes_be(q),
+            d: num_bigint_dig::BigUint::from_bytes_be(d),
+            u: num_bigint_dig::BigUint::from_bytes_be(u),
         })
     }
 
     pub fn decrypt(&self, data: &[u8]) -> Vec<u8> {
-        let m = rsa::BigUint::from_bytes_be(data);
+        let m = num_bigint_dig::BigUint::from_bytes_be(data);
         decrypt_rsa(&m, &self.p, &self.q, &self.d).to_bytes_be()
     }
 }
@@ -43,11 +43,11 @@ pub(crate) fn get_mpi(data: &[u8]) -> Result<(&[u8], &[u8])> {
 }
 
 pub(crate) fn decrypt_rsa(
-    m: &rsa::BigUint,
-    p: &rsa::BigUint,
-    q: &rsa::BigUint,
-    d: &rsa::BigUint,
-) -> rsa::BigUint {
+    m: &num_bigint_dig::BigUint,
+    p: &num_bigint_dig::BigUint,
+    q: &num_bigint_dig::BigUint,
+    d: &num_bigint_dig::BigUint,
+) -> num_bigint_dig::BigUint {
     let n = p * q;
     m.modpow(d, &n)
 }

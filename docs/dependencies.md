@@ -2,7 +2,7 @@
 
 This list covers the selected Slint stack and Rust crates. See the [third-party notices](../THIRD-PARTY-NOTICES.md) for the modified MEGA crate and optional media programs.
 
-This inventory lists 481 registry packages reachable in the locked Windows x64 Cargo metadata graph, including build and test dependencies. Links point to the exact crate release. Licence expressions are copied from package metadata. A package can offer several alternatives. Other targets can resolve additional crates. Check the original notices for the actual components before distributing a compiled application.
+This inventory lists 471 registry packages reachable in the locked Windows x64 Cargo metadata graph, including build and test dependencies. Links point to the exact crate release. Licence expressions are copied from package metadata. A package can offer several alternatives. Other targets can resolve additional crates. Check the original notices for the actual components before distributing a compiled application.
 
 Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc` for each Cargo workspace. Local path packages are documented in the source tree.
 
@@ -27,7 +27,6 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [autocfg](https://crates.io/crates/autocfg/1.5.2) | 1.5.2 | Apache-2.0 OR MIT |
 | [base64](https://crates.io/crates/base64/0.22.1) | 0.22.1 | MIT OR Apache-2.0 |
 | [base64](https://crates.io/crates/base64/0.23.1) | 0.23.1 | MIT OR Apache-2.0 |
-| [base64ct](https://crates.io/crates/base64ct/1.8.3) | 1.8.3 | Apache-2.0 OR MIT |
 | [bincode](https://crates.io/crates/bincode/2.0.1) | 2.0.1 | MIT |
 | [bindgen](https://crates.io/crates/bindgen/0.73.2) | 0.73.2 | BSD-3-Clause |
 | [bit-set](https://crates.io/crates/bit-set/0.10.0) | 0.10.0 | Apache-2.0 OR MIT |
@@ -43,9 +42,7 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [bytemuck_derive](https://crates.io/crates/bytemuck_derive/1.12.1) | 1.12.1 | Zlib OR Apache-2.0 OR MIT |
 | [byteorder-lite](https://crates.io/crates/byteorder-lite/0.1.0) | 0.1.0 | Unlicense OR MIT |
 | [bytes](https://crates.io/crates/bytes/1.12.2) | 1.12.2 | MIT |
-| [bzip2](https://crates.io/crates/bzip2/0.5.2) | 0.5.2 | MIT OR Apache-2.0 |
 | [bzip2](https://crates.io/crates/bzip2/0.6.1) | 0.6.1 | MIT OR Apache-2.0 |
-| [bzip2-sys](https://crates.io/crates/bzip2-sys/0.1.13+1.0.8) | 0.1.13+1.0.8 | MIT/Apache-2.0 |
 | [cbc](https://crates.io/crates/cbc/0.1.2) | 0.1.2 | MIT OR Apache-2.0 |
 | [cbc](https://crates.io/crates/cbc/0.2.1) | 0.2.1 | MIT OR Apache-2.0 |
 | [cc](https://crates.io/crates/cc/1.14.0) | 1.14.0 | MIT OR Apache-2.0 |
@@ -66,8 +63,7 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [const-field-offset](https://crates.io/crates/const-field-offset/0.2.1) | 0.2.1 | MIT OR Apache-2.0 |
 | [const-field-offset-macro](https://crates.io/crates/const-field-offset-macro/0.2.1) | 0.2.1 | MIT OR Apache-2.0 |
 | [const-oid](https://crates.io/crates/const-oid/0.10.3) | 0.10.3 | Apache-2.0 OR MIT |
-| [const-oid](https://crates.io/crates/const-oid/0.9.6) | 0.9.6 | Apache-2.0 OR MIT |
-| [constant_time_eq](https://crates.io/crates/constant_time_eq/0.3.1) | 0.3.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
+| [constant_time_eq](https://crates.io/crates/constant_time_eq/0.6.2) | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | [convert_case](https://crates.io/crates/convert_case/0.10.0) | 0.10.0 | MIT |
 | [core_detect](https://crates.io/crates/core_detect/1.0.0) | 1.0.0 | MIT/Apache-2.0 |
 | [countme](https://crates.io/crates/countme/3.0.1) | 3.0.1 | MIT OR Apache-2.0 |
@@ -88,7 +84,6 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [ctutils](https://crates.io/crates/ctutils/0.4.9) | 0.4.9 | Apache-2.0 OR MIT |
 | [cursor-icon](https://crates.io/crates/cursor-icon/1.2.0) | 1.2.0 | MIT OR Apache-2.0 OR Zlib |
 | [data-url](https://crates.io/crates/data-url/0.3.2) | 0.3.2 | MIT OR Apache-2.0 |
-| [der](https://crates.io/crates/der/0.7.10) | 0.7.10 | Apache-2.0 OR MIT |
 | [derive_more](https://crates.io/crates/derive_more/2.1.1) | 2.1.1 | MIT |
 | [derive_more-impl](https://crates.io/crates/derive_more-impl/2.1.1) | 2.1.1 | MIT |
 | [digest](https://crates.io/crates/digest/0.10.7) | 0.10.7 | MIT OR Apache-2.0 |
@@ -131,7 +126,6 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [futures-util](https://crates.io/crates/futures-util/0.3.34) | 0.3.34 | MIT OR Apache-2.0 |
 | [generic-array](https://crates.io/crates/generic-array/0.14.7) | 0.14.7 | MIT |
 | [getrandom](https://crates.io/crates/getrandom/0.2.17) | 0.2.17 | MIT OR Apache-2.0 |
-| [getrandom](https://crates.io/crates/getrandom/0.3.4) | 0.3.4 | MIT OR Apache-2.0 |
 | [getrandom](https://crates.io/crates/getrandom/0.4.4) | 0.4.4 | MIT OR Apache-2.0 |
 | [ghash](https://crates.io/crates/ghash/0.5.1) | 0.5.1 | Apache-2.0 OR MIT |
 | [gif](https://crates.io/crates/gif/0.14.2) | 0.14.2 | MIT OR Apache-2.0 |
@@ -254,7 +248,7 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [parley_emoji](https://crates.io/crates/parley_emoji/0.12.0) | 0.12.0 | MIT |
 | [parley_engine](https://crates.io/crates/parley_engine/0.12.0) | 0.12.0 | Apache-2.0 OR MIT |
 | [pbkdf2](https://crates.io/crates/pbkdf2/0.12.2) | 0.12.2 | MIT OR Apache-2.0 |
-| [pem-rfc7468](https://crates.io/crates/pem-rfc7468/0.7.0) | 0.7.0 | Apache-2.0 OR MIT |
+| [pbkdf2](https://crates.io/crates/pbkdf2/0.13.0) | 0.13.0 | MIT OR Apache-2.0 |
 | [percent-encoding](https://crates.io/crates/percent-encoding/2.3.2) | 2.3.2 | MIT OR Apache-2.0 |
 | [phf](https://crates.io/crates/phf/0.13.1) | 0.13.1 | MIT |
 | [phf_codegen](https://crates.io/crates/phf_codegen/0.13.1) | 0.13.1 | MIT |
@@ -267,8 +261,6 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [pin-project-lite](https://crates.io/crates/pin-project-lite/0.2.19) | 0.2.19 | Apache-2.0 OR MIT |
 | [pin-utils](https://crates.io/crates/pin-utils/0.1.1) | 0.1.1 | MIT OR Apache-2.0 |
 | [pin-weak](https://crates.io/crates/pin-weak/1.1.0) | 1.1.0 | MIT |
-| [pkcs1](https://crates.io/crates/pkcs1/0.7.5) | 0.7.5 | Apache-2.0 OR MIT |
-| [pkcs8](https://crates.io/crates/pkcs8/0.10.2) | 0.10.2 | Apache-2.0 OR MIT |
 | [pkg-config](https://crates.io/crates/pkg-config/0.3.34) | 0.3.34 | MIT OR Apache-2.0 |
 | [png](https://crates.io/crates/png/0.18.1) | 0.18.1 | MIT OR Apache-2.0 |
 | [polycool](https://crates.io/crates/polycool/0.4.0) | 0.4.0 | MIT OR Apache-2.0 |
@@ -310,7 +302,6 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [ring](https://crates.io/crates/ring/0.17.14) | 0.17.14 | Apache-2.0 AND ISC |
 | [rowan](https://crates.io/crates/rowan/0.17.0) | 0.17.0 | MIT OR Apache-2.0 |
 | [roxmltree](https://crates.io/crates/roxmltree/0.21.3) | 0.21.3 | MIT OR Apache-2.0 |
-| [rsa](https://crates.io/crates/rsa/0.9.10) | 0.9.10 | MIT OR Apache-2.0 |
 | [rspolib](https://crates.io/crates/rspolib/0.1.2) | 0.1.2 | MIT |
 | [rustc-hash](https://crates.io/crates/rustc-hash/1.1.0) | 1.1.0 | Apache-2.0/MIT |
 | [rustc-hash](https://crates.io/crates/rustc-hash/2.1.4) | 2.1.4 | Apache-2.0 OR MIT |
@@ -336,12 +327,10 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [serde_urlencoded](https://crates.io/crates/serde_urlencoded/0.7.1) | 0.7.1 | MIT/Apache-2.0 |
 | [servo_arc](https://crates.io/crates/servo_arc/0.4.3) | 0.4.3 | MIT OR Apache-2.0 |
 | [sevenz-rust2](https://crates.io/crates/sevenz-rust2/0.28.0) | 0.28.0 | Apache-2.0 |
-| [sha1](https://crates.io/crates/sha1/0.10.7) | 0.10.7 | MIT OR Apache-2.0 |
 | [sha1](https://crates.io/crates/sha1/0.11.0) | 0.11.0 | MIT OR Apache-2.0 |
 | [sha2](https://crates.io/crates/sha2/0.10.9) | 0.10.9 | MIT OR Apache-2.0 |
 | [sha2](https://crates.io/crates/sha2/0.11.3) | 0.11.3 | MIT OR Apache-2.0 |
 | [shlex](https://crates.io/crates/shlex/2.0.1) | 2.0.1 | MIT OR Apache-2.0 |
-| [signature](https://crates.io/crates/signature/2.2.0) | 2.2.0 | Apache-2.0 OR MIT |
 | [simd-adler32](https://crates.io/crates/simd-adler32/0.3.10) | 0.3.10 | MIT |
 | [simdutf8](https://crates.io/crates/simdutf8/0.1.5) | 0.1.5 | MIT OR Apache-2.0 |
 | [simplecss](https://crates.io/crates/simplecss/0.2.2) | 0.2.2 | Apache-2.0 OR MIT |
@@ -366,7 +355,6 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [spin](https://crates.io/crates/spin/0.9.9) | 0.9.9 | MIT |
 | [spin_on](https://crates.io/crates/spin_on/0.1.1) | 0.1.1 | Apache-2.0 OR MIT |
 | [spirv](https://crates.io/crates/spirv/0.4.0+sdk-1.4.341.0) | 0.4.0+sdk-1.4.341.0 | Apache-2.0 |
-| [spki](https://crates.io/crates/spki/0.7.3) | 0.7.3 | Apache-2.0 OR MIT |
 | [stable_deref_trait](https://crates.io/crates/stable_deref_trait/1.2.1) | 1.2.1 | MIT OR Apache-2.0 |
 | [static_assertions](https://crates.io/crates/static_assertions/1.1.0) | 1.1.0 | MIT OR Apache-2.0 |
 | [strict-num](https://crates.io/crates/strict-num/0.1.1) | 0.1.1 | MIT |
@@ -413,6 +401,7 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [tracing-core](https://crates.io/crates/tracing-core/0.1.37) | 0.1.37 | MIT |
 | [try-lock](https://crates.io/crates/try-lock/0.2.5) | 0.2.5 | MIT |
 | [typed-index-collections](https://crates.io/crates/typed-index-collections/3.5.0) | 3.5.0 | MIT OR Apache-2.0 |
+| [typed-path](https://crates.io/crates/typed-path/0.13.0) | 0.13.0 | MIT OR Apache-2.0 |
 | [typenum](https://crates.io/crates/typenum/1.20.1) | 1.20.1 | MIT OR Apache-2.0 |
 | [unicase](https://crates.io/crates/unicase/2.10.0) | 2.10.0 | MIT OR Apache-2.0 |
 | [unicode-bidi](https://crates.io/crates/unicode-bidi/0.3.18) | 0.3.18 | MIT OR Apache-2.0 |
@@ -459,6 +448,7 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [windows-result](https://crates.io/crates/windows-result/0.4.1) | 0.4.1 | MIT OR Apache-2.0 |
 | [windows-strings](https://crates.io/crates/windows-strings/0.101.0) | 0.101.0 | MIT OR Apache-2.0 |
 | [windows-strings](https://crates.io/crates/windows-strings/0.5.1) | 0.5.1 | MIT OR Apache-2.0 |
+| [windows-sys](https://crates.io/crates/windows-sys/0.101.0) | 0.101.0 | MIT OR Apache-2.0 |
 | [windows-sys](https://crates.io/crates/windows-sys/0.52.0) | 0.52.0 | MIT OR Apache-2.0 |
 | [windows-sys](https://crates.io/crates/windows-sys/0.59.0) | 0.59.0 | MIT OR Apache-2.0 |
 | [windows-sys](https://crates.io/crates/windows-sys/0.61.2) | 0.61.2 | MIT OR Apache-2.0 |
@@ -484,7 +474,7 @@ Reproduce with `cargo metadata --locked --format-version 1 --filter-platform x86
 | [zerotrie](https://crates.io/crates/zerotrie/0.2.5) | 0.2.5 | Unicode-3.0 |
 | [zerovec](https://crates.io/crates/zerovec/0.11.9) | 0.11.9 | Unicode-3.0 |
 | [zerovec-derive](https://crates.io/crates/zerovec-derive/0.11.7) | 0.11.7 | Unicode-3.0 |
-| [zip](https://crates.io/crates/zip/2.6.1) | 2.6.1 | MIT |
+| [zip](https://crates.io/crates/zip/9.10.1) | 9.10.1 | MIT |
 | [zlib-rs](https://crates.io/crates/zlib-rs/0.6.9) | 0.6.9 | Zlib |
 | [zmij](https://crates.io/crates/zmij/1.0.23) | 1.0.23 | MIT |
 | [zune-core](https://crates.io/crates/zune-core/0.5.4) | 0.5.4 | MIT OR Apache-2.0 OR Zlib |

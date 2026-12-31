@@ -13,6 +13,18 @@ cargo test --release --locked -- --test-threads=1
 
 By default the executable is `target\release\jd-lean.exe`. A warning about an unused event structure in the vendored client can appear. Keep the executable in a folder you control.
 
+## Clipboard and name lookups
+
+On first launch, **Clipboard** and **Auto names** are both on. Existing JD Lean settings are retained. The app watches new clipboard changes from any application while running. Supported links go into LinkGrabber paused. A website may receive requests for titles or file names before you choose **Start**. Treat copied URLs with private access parameters or single-use links as sensitive.
+
+| If you want to | Action |
+| --- | --- |
+| Add links manually | Turn off **Clipboard** in the top toolbar. Use **Add** or **Ctrl+V** in the list. |
+| Keep automatic collection and check names manually | Open **Settings**, switch **Auto names** off and choose **Save settings**. Use **Find names** on selected entries when ready. |
+| Avoid both automatic actions | Switch both settings off before copying anything sensitive. **Expand**, **Find names** and **Start** can still contact a provider when selected. |
+
+The controls are independent. Changing a setting does not remove links already collected or undo requests already sent. Use the preview below to explore the interface on generated data first.
+
 ## Offline interface preview
 
 The built-in preview operates on generated content in a dedicated directory. Do not put a marker in your normal installation. The app closes the preview after its UI checks, leaving example screenshots.
@@ -49,4 +61,4 @@ The three generated media tests require the matching FFmpeg. The larger interrup
 cargo test --release --frozen -- --include-ignored --test-threads=1
 ~~~
 
-The offline checks exercise deterministic responses, synthetic files and loopback transfers. They require no account or private link. A normal app launch has different behaviour, including the user's saved queue and optional clipboard monitoring.
+The offline checks exercise deterministic responses, synthetic files and loopback transfers. They require no account or private link. See [Clipboard and name lookups](#clipboard-and-name-lookups) before launching with your normal queue.

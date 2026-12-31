@@ -156,7 +156,7 @@ fn parse(path: &Path, grab: bool, version: u64) -> Res<Library> {
     // Classify numeric entries only. Never extract ZIP paths or parse URLs, credentials or plugin properties.
     for i in 0..zip.len() {
         let mut z = zip.by_index(i).map_err(err)?;
-        let key = z.name().to_owned();
+        let key = z.name().map_err(err)?.into_owned();
         if z.size() > 8 * 1024 * 1024 || z.is_dir() {
             return Err(err(()));
         }
@@ -652,7 +652,7 @@ fn selected(
     for (slot, name, group) in records {
         buf.clear();
         let mut z = zip.by_index(slot).map_err(err)?;
-        if !z.name().contains('_') || z.size() > 8 * 1024 * 1024 {
+        if !z.name().map_err(err)?.contains('_') || z.size() > 8 * 1024 * 1024 {
             return Err(err(()));
         }
         z.by_ref()

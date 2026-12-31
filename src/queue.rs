@@ -1797,6 +1797,22 @@ fn hours() {
     assert!(!s.valid())
 }
 #[test]
+fn new_and_existing_clipboard_preferences_are_distinct() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut defaults = Settings::from_jd(dir.path());
+    assert!(!defaults.copy_off && !defaults.names_off);
+    defaults.copy_off = true;
+    defaults.names_off = true;
+    let stored = serde_json::to_value(&defaults).unwrap();
+    let saved: Settings = serde_json::from_value(stored.clone()).unwrap();
+    assert!(saved.copy_off && saved.names_off);
+    let mut legacy = stored;
+    legacy.as_object_mut().unwrap().remove("names_off");
+    let restored: Settings = serde_json::from_value(legacy).unwrap();
+    assert!(restored.copy_off && !restored.names_off);
+}
+
+#[test]
 fn copy_link_is_paused_protected_and_persistent() {
     let dir = std::env::temp_dir().join(format!(
         "jd6-copy-{}-{}",

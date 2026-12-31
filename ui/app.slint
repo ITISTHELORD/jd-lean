@@ -321,6 +321,7 @@ export component Desk inherits Window {
     in property<string> rate-text;
     in property<string> overview;
     in property<bool> copy-enabled;
+    in property<bool> lookup-active;
     in property<bool> copy-available;
     in property<string> copy-notice;
     in property<bool> account-busy;
@@ -516,10 +517,10 @@ export component Desk inherits Window {
         }
         Rectangle{x:parent.width - 351px;y:3px;width:181px;height:36px;border-radius:4px;background:copy-hit.has-hover?#293c51:#1c2938;
             T{x:10px;y:0;height:20px;width:114px;text:"Clipboard";font-size:13px;font-weight:600;}
-            Note{x:10px;y:18px;height:16px;width:165px;font-size:11px;text:!root.copy-available?"Queue unavailable":!root.copy-enabled?"Off":root.copy-notice!=""?root.copy-notice:"To LinkGrabber";}
+            Note{x:10px;y:18px;height:16px;width:165px;font-size:11px;text:!root.copy-available?"Queue unavailable":!root.copy-enabled?"Off":root.copy-notice!=""?root.copy-notice:root.lookup-active?"Auto collect + name lookups":"Auto collect to LinkGrabber";}
             Rectangle{x:137px;y:6px;width:34px;height:16px;border-radius:9px;background:root.copy-enabled?C.mint:#516375;
                 Rectangle{x:root.copy-enabled?20px:2px;width:12px;height:12px;border-radius:7px;background:root.copy-enabled?#12232b:#dce7f0;}}
-            accessible-role:button;accessible-label:root.copy-enabled?"Turn off clipboard monitoring":"Turn on clipboard monitoring";accessible-action-default=>{root.command("clipboard",0);}
+            accessible-role:button;accessible-label:root.copy-enabled?(root.lookup-active?"Turn off link collection. Name lookups can contact sites before Start.":"Turn off automatic link collection"):"Turn on clipboard monitoring";accessible-action-default=>{root.command("clipboard",0);}
             copy-hit:=TouchArea{enabled:root.copy-available;mouse-cursor:pointer;clicked=>{root.command("clipboard",0);}}
         }
         Rectangle{x:parent.width - 160px;y:5px;width:150px;height:33px;background:#0e1a25;border-radius:3px;
@@ -549,7 +550,7 @@ export component Desk inherits Window {
             Filter{title:"Review";total:root.issues;tone:C.gold;selected:root.current==3;tap=>{root.choose(3);}}
             Filter{title:root.transfers?"Paused":"Disabled";total:root.disabled-count;tone:C.dim;selected:root.current==4;tap=>{root.choose(4);}}
         }
-        if root.collecting:Note{x:4px;width:485px;y:100px;height:27px;text:root.copy-enabled?"Clipboard monitoring on    ·    New links wait for Start":"Clipboard off    ·    Paste links with Ctrl+V";color:root.copy-enabled?C.mint:C.gold;}
+        if root.collecting:Note{x:4px;width:485px;y:100px;height:27px;text:root.copy-enabled?(root.lookup-active?"Links paused  ·  Name lookups may contact sites before Start":"Links paused  ·  Automatic name lookups off"):"Clipboard off    ·    Paste links with Ctrl+V";color:root.copy-enabled?C.mint:C.gold;}
         Note{x:540px;width:parent.width - 544px;y:100px;height:27px;horizontal-alignment:right;text:root.transfers?root.overview:root.caption;}
         Button{x:0;y:parent.height - 67px;height:34px;width:140px;label:"+  Add New Links";usable:!root.loading;tap=>{root.event("add");}}
         Rectangle{x:148px;y:parent.height - 67px;width:parent.width - (root.transfers?677px:500px);height:34px;border-radius:4px;background:#131e2b;border-width:1px;border-color:search-field.has-focus?C.mint:C.border;
@@ -702,7 +703,7 @@ export component Desk inherits Window {
     if root.tips:Rectangle{background:#050a12db;TouchArea{clicked=>{root.tips=false;}}
         Rectangle{width:505px;height:304px;border-radius:10px;border-color:C.border;border-width:1px;background:C.card;TouchArea{}
             T{x:24px;y:18px;height:32px;text:"JD Lean 0.10";font-size:21px;font-weight:600;}
-            T{x:24px;y:63px;height:170px;width:parent.width - 48px;wrap:word-wrap;text:"Copy one or more public web links from any app while Clipboard is on. Ctrl+V in the list also works with monitoring off. Protected clipboard formats are skipped.\n\nLinkGrabber can check filenames. For folders and playlists, choose Expand to list the files, then Start to download your selection.\n\nRight-click for actions or double-click to show a file in its folder.";}
+            T{x:24px;y:63px;height:170px;width:parent.width - 48px;wrap:word-wrap;text:"Clipboard starts on. New links copied in any app go to LinkGrabber paused. Turn Clipboard off for manual Ctrl+V.\n\nAuto names can contact a site before Start. Turn it off in Settings to skip automatic title and filename checks.\n\nChoose Expand for folders and playlists. Use Start to download. Double-click to show a file in its folder.";}
             Button{x:parent.width - 141px;y:245px;width:117px;primary:true;label:"Close";tap=>{root.tips=false;queue-keys.focus();}}
         }
     }
@@ -1000,7 +1001,7 @@ export component Desk inherits Window {
         }
         if root.options:Rectangle{x:24px;y:490px;width:590px;height:46px;
            Button{x:0;y:2px;height:38px;width:202px;primary:root.auto-names;label:root.auto-names?"Auto names   ·   On":"Auto names   ·   Off";tap=>{root.auto-names=!root.auto-names;}}
-           Note{x:216px;y:0;width:374px;height:45px;wrap:word-wrap;text:"Check missing names on new paused links. This contacts file hosts and YouTube before you resume.";}
+           Note{x:216px;y:0;width:374px;height:45px;wrap:word-wrap;text:"Check missing names on paused links. This can contact sites before Start. Turn off to check manually.";}
         }
         Note{x:24px;y:parent.height - 110px;width:590px;height:43px;wrap:word-wrap;color:C.gold;text:root.add-info;}
         Button{x:24px;y:parent.height - 59px;width:97px;usable:!root.sending;label:"Cancel";tap=>{root.links="";root.token="";root.adding=false;root.options=false;}}

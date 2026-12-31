@@ -8,7 +8,7 @@ The Slint components are used under the GPL-3.0-only option in their [declared p
 
 ## Vendored client
 
-The [MEGA Rust client](https://github.com/Hirevo/mega-rs) 0.8.0 is included under [vendor/mega](vendor/mega). Copyright 2023 Nicolas Polomack. Its original [MIT](vendor/mega/LICENSE-MIT) and [Apache 2.0](vendor/mega/LICENSE-APACHE) licence files are preserved. Local changes include client error reporting, validation of incomplete session data, handling optional response fields and project-specific build configuration.
+The [MEGA Rust client](https://github.com/Hirevo/mega-rs) 0.8.0 is included under [vendor/mega](vendor/mega). Copyright 2023 Nicolas Polomack. Its original [MIT](vendor/mega/LICENSE-MIT) and [Apache 2.0](vendor/mega/LICENSE-APACHE) licence files are preserved. Local changes include client error reporting, validation of incomplete session data, handling optional response fields and project-specific build configuration. The client now imports the same integer type directly from its existing dependency, removing an unused library dependency.
 
 ## External programs and services
 

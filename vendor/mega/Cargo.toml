@@ -101,9 +101,6 @@ features = [
 ]
 optional = true
 
-[dependencies.rsa]
-version = "0.9.6"
-
 [dependencies.secrecy]
 version = "0.10.2"
 features = ["serde"]
